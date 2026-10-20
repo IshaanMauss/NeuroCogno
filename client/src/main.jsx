@@ -601,6 +601,22 @@ function Header({ contact, theme, onToggleTheme }) {
     };
   }, [menuOpen]);
 
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') setMenuOpen(false);
+    };
+    const closeOnDesktop = () => {
+      if (window.innerWidth >= 1024) setMenuOpen(false);
+    };
+    window.addEventListener('keydown', closeOnEscape);
+    window.addEventListener('resize', closeOnDesktop);
+    return () => {
+      window.removeEventListener('keydown', closeOnEscape);
+      window.removeEventListener('resize', closeOnDesktop);
+    };
+  }, [menuOpen]);
+
   function go(path, hash) {
     setMenuOpen(false);
     navigateTo(path, hash ? { hash } : undefined);
@@ -631,6 +647,10 @@ function Header({ contact, theme, onToggleTheme }) {
         })}
       </nav>
       <ThemeToggle theme={theme} onToggle={onToggleTheme} />
+      <button className="outlineButton headerCrisisButton" type="button" onClick={() => navigateTo('/about-us', { hash: 'crisis-support' })}>
+        <HeartPulse size={18} />
+        Crisis support
+      </button>
       <button className="primaryButton headerCta" onClick={goToBooking}>
         <CalendarDays size={18} />
         Book a session
@@ -649,7 +669,7 @@ function Header({ contact, theme, onToggleTheme }) {
       </button>
       {menuOpen &&
         createPortal(
-          <div className="mobileMenuOverlay" role="dialog" aria-modal="true" aria-label="Site menu">
+          <div className="mobileMenuOverlay responsiveHeaderDrawer" role="dialog" aria-modal="true" aria-label="Site menu">
             <nav className="mobileMenuLinks" aria-label="Main navigation (mobile)">
               {navItems.map(([path, label, hash]) => {
                 const itemKey = hash ? `${path}#${hash}` : path;
@@ -667,7 +687,15 @@ function Header({ contact, theme, onToggleTheme }) {
               })}
             </nav>
             <div className="mobileMenuActions">
-              <button className="primaryButton" onClick={goBookFromMenu}>
+              <button
+                className="outlineButton mobileMenuCrisis"
+                type="button"
+                onClick={() => go('/about-us', 'crisis-support')}
+              >
+                <HeartPulse size={18} />
+                Crisis support
+              </button>
+              <button className="primaryButton" type="button" onClick={goBookFromMenu}>
                 <CalendarDays size={18} />
                 Book a session
               </button>
@@ -985,42 +1013,72 @@ const helpCards = [
   {
     title: 'Children',
     Icon: Baby,
-    points: ['Learning Difficulties', 'Behaviour Concerns', 'Emotional Support'],
+    avatar: 'child',
+    points: ['Individualised Support', 'Home-Based Support', 'Individualised Education Plans', 'Parent and Family Guidance'],
     detail:
-      'Children may need support when learning, behaviour, emotions, sleep, school adjustment or confidence begin affecting daily life. NeuroCogno keeps the process gentle, parent-aware and age-sensitive.',
-    focus: ['Learning and attention patterns', 'Emotional expression', 'Behaviour and routine support', 'Parent-child understanding']
+      'Every child has unique strengths, needs, and ways of experiencing the world. At NeuroCogno, we provide individualised support for neurodivergent, neurotypical, and gifted children, helping them develop essential life skills, build independence, and participate more confidently in their everyday environments.\n\nOur approach focuses on understanding each child as an individual and creating support strategies that suit their needs, both at home and in other important settings.',
+    focus: [
+      ['Individualised Support for Children', "Approaches tailored to each child's strengths, needs, and developmental goals."],
+      ['Home-Based Support', "Personalised assistance in the child's home environment to encourage independence and everyday life skills."],
+      ['Individualised Education Plans (IEPs)', "Structured plans designed around the child's individual needs, goals, and support requirements."],
+      ['Parent and Family Guidance', "Helping parents and families understand their child's needs and use consistent, supportive approaches in daily life."]
+    ]
   },
   {
     title: 'Teenagers',
     Icon: Sparkles,
-    points: ['Anxiety & Stress', 'Confidence Building', 'Academic Pressure'],
+    avatar: 'teen',
+    points: ['Emotional Wellbeing', 'Confidence and Self-Understanding', 'Personal and Social Relationships', 'Personal Growth and Independence'],
     detail:
-      'Teenagers often need a space where they are heard without pressure. Support can focus on anxiety, exam stress, identity, friendships, emotional overwhelm and confidence.',
-    focus: ['Academic and exam stress', 'Confidence and self-worth', 'Emotional regulation', 'Family and peer communication']
+      'The teenage years bring changes in emotions, relationships, self-understanding, and everyday life. At NeuroCogno, we provide a supportive, non-judgmental space where teenagers can express themselves, understand their experiences, and develop skills to navigate challenges with greater confidence.\n\nOur approach is tailored to each teenager\'s individual needs, helping them build emotional awareness, strengthen relationships, and develop a healthier understanding of themselves.',
+    focus: [
+      ['Emotional Wellbeing', 'Understanding emotions and developing healthy ways to cope with everyday challenges.'],
+      ['Confidence and Self-Understanding', 'Building self-esteem, recognising personal strengths, and developing a positive sense of self.'],
+      ['Personal and Social Relationships', 'Developing healthy communication skills and navigating friendships, family relationships, and social situations.'],
+      ['Personal Growth and Independence', 'Developing practical skills to manage challenges, make decisions, and navigate the transition towards adulthood.']
+    ]
   },
   {
     title: 'Adults',
     Icon: User,
-    points: ['Stress Management', 'Relationship Issues', 'Emotional Wellbeing'],
+    avatar: 'adult',
+    points: ['Stress and Emotional Wellbeing', 'Self-Understanding and Emotional Clarity', 'Relationships and Communication', 'Personal and Professional Wellbeing'],
     detail:
-      'Adults may seek counselling for stress, overthinking, burnout, relationship strain, life transitions or emotional clarity. Sessions are structured around practical wellbeing and steady insight.',
-    focus: ['Stress and burnout', 'Relationship patterns', 'Mood and overthinking', 'Work-life emotional balance']
+      "Life can bring challenges that affect our emotions, relationships, work, and overall well-being. At NeuroCogno, we provide a supportive and non-judgmental space where adults can talk openly, understand their experiences, and explore ways to manage life's challenges.\n\nOur approach is tailored to each person's needs, helping them develop greater self-awareness, navigate difficult situations, and work towards meaningful, lasting changes.",
+    focus: [
+      ['Stress and Emotional Wellbeing', 'Understanding and managing stress, emotional exhaustion, and everyday challenges.'],
+      ['Self-Understanding and Emotional Clarity', 'Exploring thoughts, feelings, and behavioural patterns to develop a better understanding of yourself.'],
+      ['Relationships and Communication', 'Understanding relationship patterns and developing healthier ways to communicate and connect with others.'],
+      ['Personal and Professional Wellbeing', 'Navigating life transitions, workplace challenges, and the balance between personal and professional responsibilities.']
+    ]
   },
   {
     title: 'Seniors',
     Icon: Leaf,
-    points: ['Loneliness', 'Life Transitions', 'Emotional Support'],
+    avatar: 'senior',
+    points: ['Emotional Wellbeing and Social Connection', 'Adjusting to Life Changes', 'Grief and Loss Support', 'Coping with Emotional Challenges'],
     detail:
-      'Senior support can help with loneliness, grief, changing roles, health-related stress, family distance and emotional adjustment. The tone stays respectful, patient and reassuring.',
-    focus: ['Loneliness and companionship needs', 'Life transition support', 'Grief and adjustment', 'Emotional safety']
+      "Later stages of life can bring changes in relationships, routines, independence, and emotional well-being. At NeuroCogno, we offer a respectful and supportive space where older adults can share their experiences, navigate life changes, and receive psychological support tailored to their individual needs.\n\nOur approach values each person's life experiences, dignity, and independence while helping them manage emotional challenges and maintain meaningful connections.",
+    focus: [
+      ['Emotional Wellbeing and Social Connection', 'Addressing feelings of loneliness and supporting meaningful relationships and connections.'],
+      ['Adjusting to Life Changes', 'Navigating changes in daily routines, independence, family roles, and life circumstances.'],
+      ['Grief and Loss Support', 'Providing compassionate support when coping with bereavement or other significant losses.'],
+      ['Coping with Emotional Challenges', 'Exploring feelings, managing emotional difficulties, and developing practical ways to navigate everyday challenges.']
+    ]
   },
   {
     title: 'Love & Relationships',
     Icon: HeartPulse,
-    points: ['Communication', 'Trust & Understanding', 'Emotional Connection'],
+    avatar: 'relationship',
+    points: ['Healthy Communication', 'Trust and Emotional Connection', 'Understanding and Managing Conflict', 'Boundaries and Mutual Respect'],
     detail:
-      'Relationship support helps people understand communication patterns, trust concerns, emotional distance, conflict cycles and the need for healthier connection.',
-    focus: ['Communication patterns', 'Trust and emotional safety', 'Conflict understanding', 'Connection and boundaries']
+      'Relationships can bring joy and connection, but they can also involve misunderstandings, trust concerns, communication difficulties, and emotional challenges. At NeuroCogno, we provide a supportive space to explore relationship concerns, understand recurring patterns, and develop healthier ways of connecting with others.\n\nOur approach focuses on helping individuals and couples build mutual understanding, communicate openly, establish healthy boundaries, and work towards more fulfilling relationships.',
+    focus: [
+      ['Healthy Communication', 'Understanding communication patterns and expressing thoughts, feelings, and needs more clearly.'],
+      ['Trust and Emotional Connection', 'Exploring trust concerns and understanding the factors that influence emotional closeness.'],
+      ['Understanding and Managing Conflict', 'Recognising recurring disagreements and developing healthier ways to address differences.'],
+      ['Boundaries and Mutual Respect', 'Understanding personal boundaries, respecting individual needs, and building healthier relationship dynamics.']
+    ]
   }
 ];
 
@@ -1043,10 +1101,15 @@ function HelpDetailModal({ card, onClose }) {
         </div>
         <p className="eyebrow">How NeuroCogno Helps</p>
         <h2>{card.title}</h2>
-        <p className="helpDetailCopy">{card.detail}</p>
+        <div className="helpDetailCopy">
+          {card.detail.split('\n\n').map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+        </div>
         <div className="helpDetailFocus">
-          {card.focus.map((item) => (
-            <span key={item}>{item}</span>
+          {card.focus.map(([title, copy]) => (
+            <span key={title}>
+              <strong>{title}</strong>
+              <small>{copy}</small>
+            </span>
           ))}
         </div>
         <div className="helpDetailActions">
@@ -1069,11 +1132,14 @@ function WhoWeHelp() {
 
   return (
     <section className="section" id="who">
-      <SectionTitle title="Who We Help" />
+      <div className="exampleSectionIntro">
+        <h2>Support for every stage of life</h2>
+        <p>Five focus areas, each with a specific kind of care.</p>
+      </div>
       <div className="helpGrid">
-        {helpCards.map(({ title, Icon, points }, index) => (
+        {helpCards.map(({ title, Icon, avatar, points }, index) => (
           <article className={`helpCard tone${index + 1}`} key={title}>
-            <div className="avatarCircle">
+            <div className={`lifeAvatar lifeAvatar--${avatar}`}>
               <Icon size={42} />
             </div>
             <h3>{title}</h3>
@@ -1103,16 +1169,15 @@ function SectionTitle({ title }) {
 const serviceDetails = {
   Counselling: {
     title: 'Counselling',
-    intro: 'Counselling is a confidential, guided conversation where a person can understand emotions, thoughts, relationships and repeated life patterns at a safe pace.',
+    intro: 'Counselling provides a safe and supportive space to talk about your thoughts, feelings, relationships, and personal challenges. It can help you understand yourself better, explore your concerns, and find practical ways to manage everyday difficulties at your own pace.',
     cta: 'Book an Appointment',
     action: goToBooking,
     sections: [
-      ['What it means', 'Counselling gives space to speak freely without being judged. It helps the concern become clearer before solutions are forced.'],
-      ['When it started', 'Modern counselling grew from talk-based psychological care and guidance practices, where listening, reflection and structured support became central to emotional wellbeing.'],
-      ['How it helps', 'It can support stress, low mood, anxiety, relationship strain, confusion, grief, confidence and life transitions by turning scattered feelings into understandable patterns.'],
-      ['How we do it', 'NeuroCogno begins with a gentle intake, understands the person and their context, then plans sessions around pace, privacy and practical emotional goals.'],
-      ['What happens inside', 'Sessions may include reflective questions, emotional mapping, coping routines, communication support, grounding strategies and small next steps for daily life.'],
-      ['What to expect', 'The first session is not about perfect answers. It is about feeling heard, identifying the concern, and deciding the most helpful support path.']
+      ['What Is Counselling?', 'Counselling is a guided conversation with a trained professional who listens to your concerns without judgment. It gives you the opportunity to express your feelings, understand your experiences, and explore possible ways forward.'],
+      ['When Can Counselling Help?', 'Counselling may be helpful when you are experiencing stress, anxiety, low mood, relationship difficulties, grief, low confidence, or major life changes. You do not need to have a specific diagnosis or know exactly what is troubling you to seek support.'],
+      ['How Does NeuroCogno Approach Counselling?', 'At NeuroCogno, we begin by understanding your concerns, experiences, and individual needs. We work with you to identify suitable goals and decide on an approach that respects your comfort, personal circumstances, and pace.'],
+      ['What Happens During a Session?', 'Sessions may involve guided conversations, reflective questions, exploring emotions and behavioural patterns, developing coping strategies, and identifying practical steps you can take in everyday life. The approach depends on your individual needs and goals.'],
+      ['What Can You Expect?', 'Your first session is an opportunity to share your concerns, ask questions, and understand how counselling may help you. You do not need to have all the answers or know where to begin. We will take the time to listen and understand your needs before discussing the next steps.\n\nYour privacy and comfort are important to us. Information shared during counselling is treated confidentially, subject to applicable legal and professional exceptions.']
     ]
   },
   'Anxiety Support': {
@@ -1145,16 +1210,16 @@ const serviceDetails = {
   },
   'Parent Guidance': {
     title: 'Parent Guidance',
-    intro: 'Parent guidance supports caregivers in understanding a child’s behaviour, emotions, learning needs and communication style.',
+    intro: "Every child has unique needs, emotions, and ways of communicating. Parent guidance helps parents and caregivers better understand their child and develop supportive ways to respond to their needs at home and in everyday situations.",
     cta: 'Book an Appointment',
     action: goToBooking,
     sections: [
-      ['What it means', 'It is not about blaming parents. It is about helping families understand what the child may be expressing through behaviour.'],
-      ['When to consider it', 'It is useful for tantrums, withdrawal, school difficulty, attention concerns, emotional outbursts or parent-child conflict.'],
-      ['How it helps', 'Parents learn calmer responses, clearer boundaries and ways to support the child without fear or pressure.'],
-      ['How we do it', 'NeuroCogno listens to family context, observes patterns and suggests age-sensitive strategies that can work at home.'],
-      ['Session focus', 'Sessions may include communication tools, routines, behaviour mapping, emotional coaching and parent reflection.'],
-      ['What to expect', 'The process is collaborative. The goal is to make home feel more understandable and supportive.']
+      ['What Is Parent Guidance?', "Parent guidance provides parents with a supportive space to discuss their concerns, understand their child's needs, and explore practical ways to support their child's development. It is not about blaming parents or judging their parenting choices. It is about learning and working together to support the child."],
+      ['When Can Parent Guidance Help?', "Parent guidance may be helpful when parents have concerns about their child's emotions, behaviour, communication, daily routines, independence, or interactions with family members. It can also help parents better understand their child's individual strengths, needs, and developmental differences."],
+      ['How Does It Help?', "Parent guidance can help parents understand their child's responses, communicate more effectively, establish supportive routines, and respond to challenging situations with greater confidence. It also encourages a positive and supportive relationship between parents and children."],
+      ['How Does NeuroCogno Approach Parent Guidance?', "At NeuroCogno, we take time to understand the child's needs, family circumstances, and everyday experiences. We work collaboratively with parents to identify practical strategies that suit their child's age, individual needs, and home environment."],
+      ['What Happens During a Session?', "Sessions may include discussions about the child's needs, understanding behaviour patterns, exploring communication strategies, developing daily routines, and identifying practical ways to support emotional wellbeing and independence at home."],
+      ['What Can You Expect?', "Parent guidance is a collaborative process. Parents are encouraged to share their concerns, ask questions, and discuss their experiences openly. Together, we explore practical approaches that can be adapted to the child's needs and the family's circumstances."]
     ]
   },
   'Emotional Wellness': {
@@ -1173,40 +1238,40 @@ const serviceDetails = {
   },
   'Developmental Support': {
     title: 'Developmental Support',
-    intro: 'Developmental support helps children, teens and families understand growth, learning, attention, behaviour and emotional milestones.',
+    intro: "Every child develops in their own way, with individual strengths, needs, and abilities. NeuroCogno provides personalised developmental support to help children understand their needs, build everyday skills, and develop greater independence and confidence.\n\nOur approach recognises each child's individuality and works towards meaningful goals in collaboration with parents and families.",
     cta: 'Book an Appointment',
     action: goToBooking,
     sections: [
-      ['What it means', 'It looks at how a person learns, plays, communicates, manages emotions and responds to everyday demands.'],
-      ['When to consider it', 'Support may help with learning concerns, attention, social confidence, emotional regulation or developmental differences.'],
-      ['How it helps', 'It gives families clearer language, realistic expectations and supportive strategies for daily routines.'],
-      ['How we do it', 'NeuroCogno uses child-safe interaction, parent input and practical observation to understand the support need.'],
-      ['Session focus', 'Sessions can include play-based tasks, attention activities, emotional expression, parent guidance and structured support plans.'],
-      ['What to expect', 'The process is gentle, privacy-aware and focused on helping the child feel capable, not labelled.']
+      ['What Is Developmental Support?', "Developmental support focuses on understanding a child's individual needs, strengths, and developmental progress. It aims to provide appropriate guidance and practical strategies that support the child's participation in everyday activities and environments."],
+      ['When Can It Help?', 'Developmental support may be helpful for children with different developmental needs, including neurodivergent and gifted children, as well as children who benefit from additional guidance to develop everyday skills and independence.'],
+      ['How Does It Help?', 'Individualised support can help children develop practical life skills, build independence, participate more confidently in daily activities, and work towards goals suited to their needs and abilities.'],
+      ['How Does NeuroCogno Approach Developmental Support?', "At NeuroCogno, we take time to understand each child's strengths, needs, and everyday environment. We work with parents and families to identify appropriate goals and develop support strategies suited to the child's individual circumstances.\n\nWhere appropriate, support may also include home-based assistance and the development of an Individualised Education Plan (IEP)."],
+      ['What Does the Support Involve?', "Depending on the child's needs, support may include individualised developmental goals, practical everyday activities, structured support strategies, parent guidance, and personalised planning to encourage independence and participation."],
+      ['What Can You Expect?', "Our approach is respectful, individualised, and focused on each child's abilities and potential. We aim to help children develop at their own pace while supporting families in understanding their needs and creating an environment where they can thrive."]
     ]
   },
   'Home-Based Support': {
     title: 'Home-Based Support',
-    intro: 'Home-based support helps clients and families receive guided mental wellness care in a familiar, comfortable setting when clinic visits may feel difficult.',
+    intro: 'Personalised support in the comfort of home. Every child has a unique way of learning, communicating, expressing emotions, and understanding the world. Some children may benefit from different approaches to learning, while others may need additional support with communication, everyday activities, or expressing their needs.\n\nAt NeuroCogno, our home-based support programme brings personalised care directly to the child. Our therapists work with children in their familiar home environment to support their academic learning, communication, daily living skills, emotional expression, and overall development. We also work closely with parents to help them understand their child\'s needs and create a supportive environment where the child can learn, communicate, and grow.',
     cta: 'Book an Appointment',
     action: goToBooking,
     sections: [
-      ['What it means', 'Support is planned around the person’s home context, comfort level and practical daily routines.'],
-      ['Who it helps', 'It can help children, parents, seniors or clients who need a gentler starting point.'],
-      ['How it helps', 'A familiar environment can reduce hesitation and make observation, communication and family support easier.'],
-      ['How we do it', 'NeuroCogno first understands the need, then suggests whether home-based support is suitable and safe.'],
-      ['Session focus', 'Sessions may include counselling guidance, parent support, emotional check-ins and practical home routines.'],
-      ['What to expect', 'The goal is calm, respectful care that does not feel forced or overwhelming.']
+      ['What Is Home-Based Support?', "Home-based support involves a trained professional visiting the child's home to provide individualised developmental and educational support. Rather than expecting every child to learn or respond in the same way, we adapt our approach to suit each child's abilities, interests, communication style, and individual needs.\n\nOur goal is to help children develop essential skills, participate more confidently in everyday activities, and feel understood in their home environment."],
+      ['Who Can Benefit?', "Our home-based support programme is designed primarily for neurodivergent children. It can also support gifted children who benefit from an individualised approach to learning and development.\n\nIt may be helpful for children who need support with academic learning, communication and language development, understanding and expressing emotions, daily living skills, everyday activities and routines, and positive relationships with parents and family members. Every child is different, so the type of support provided depends on the child's individual needs and goals."],
+      ['Learning in a Way That Works for the Child', "Children learn in different ways. Our professionals adapt teaching methods and activities to help children understand concepts in ways that suit their individual learning needs. Where appropriate, academic support is provided by a special educator."],
+      ['Building Communication and Expression', "Some children may find it difficult to express their thoughts, feelings, or needs. We work to help children communicate more effectively using approaches suited to their individual communication abilities."],
+      ['Developing Everyday Life Skills', "We help children practise everyday activities and routines, supporting their participation, confidence, and independence according to their individual abilities and needs."],
+      ['Understanding Emotions and Behaviour', "We help children express their feelings while working to understand what their behaviour may communicate about their needs, experiences, or environment."],
+      ['Helping Parents Understand Their Child', "Parents may sometimes find it difficult to understand what their child is trying to communicate or how best to support them. We guide parents in recognising their child's communication cues, understanding their needs, and responding in ways that are appropriate for the child."],
+      ['How Does NeuroCogno Approach Home-Based Support?', "We begin by understanding the child's strengths, needs, communication style, learning requirements, daily routines, and family environment. Based on this understanding, we develop an individualised support plan with meaningful goals for the child. Our professionals work directly with the child and guide parents in applying appropriate strategies during everyday activities.\n\nWe aim to connect the support provided during sessions with the child's everyday experiences, helping parents continue to support their child's development beyond the sessions."],
+      ['What Does the Support Include?', "Depending on the child's needs, our home-based support programme may include academic support and special education where appropriate, communication and expression strategies, daily living skills, emotional and developmental support, parent guidance, and creating a supportive home environment."],
+      ['What Can You Expect?', "Our approach is individualised, respectful, and centred on each child's needs, strengths, and abilities. We recognise that progress looks different for every child and that meaningful development takes time.\n\nBy working with both the child and their family, we aim to help children feel understood, develop greater independence, and empower parents with practical strategies to support their child's everyday experiences.\n\nAt NeuroCogno, we believe that when we understand a child better, we can find better ways to support them."]
     ]
   }
 };
 
 function ServiceInfoModal({ service, onClose }) {
   if (!service) return null;
-  const compactSections = service.sections.map(([title, copy]) => {
-    const firstSentence = copy.split(/(?<=\.)\s+/)[0] || copy;
-    return [title, firstSentence];
-  });
 
   return createPortal(
     <div className="serviceInfoOverlay" role="dialog" aria-modal="true">
@@ -1217,13 +1282,15 @@ function ServiceInfoModal({ service, onClose }) {
         <div className="serviceInfoHeader">
           <p className="eyebrow">NeuroCogno service guide</p>
           <h2>{service.title}</h2>
-          <p>{service.intro}</p>
+          <div className="serviceInfoIntroCopy">
+            {service.intro.split('\n\n').map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+          </div>
         </div>
         <div className="serviceInfoGrid">
-          {compactSections.map(([title, copy]) => (
+          {service.sections.map(([title, copy]) => (
             <section key={title}>
               <h3>{title}</h3>
-              <p>{copy}</p>
+              {copy.split('\n\n').map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
             </section>
           ))}
         </div>
@@ -1250,52 +1317,55 @@ function ServiceInfoModal({ service, onClose }) {
 function Services() {
   const [activeService, setActiveService] = useState(null);
   const services = [
-    ['Counselling', 'https://img.shetu66.com/2023/11/09/1699533669014469.png', 'Therapist and client in a calm illustrated counselling room'],
-    ['Anxiety Support', 'https://us.123rf.com/450wm/marinanaumova/marinanaumova2509/marinanaumova250900059/252172267-unhappy-woman-has-messy-chaos-in-head-mental-problems-big-hand-holds-an-upset-and-crying-girl.jpg?ver=6', 'Illustration of anxiety support and emotional holding'],
-    ['Stress Management', 'https://fs02.vseosvita.ua/02011e1x-7ad7-1376x768.png', 'Illustration of untangling stress and mental overwhelm'],
-    ['Parent Guidance', 'https://static.wixstatic.com/media/5f811e_c19ae8c870764a0dbf1235763d9ab876~mv2.webp/v1/fill/w_875%2Ch_556%2Cal_c%2Cq_85%2Cenc_auto/5f811e_c19ae8c870764a0dbf1235763d9ab876~mv2.webp', 'Family therapy illustration with parent and child'],
-    ['Emotional Wellness', 'https://irp.cdn-website.com/450dd43d/dms3rep/multi/16692786_5767956.jpg', 'Therapist offering protective emotional support illustration'],
-    ['Developmental Support', 'https://cdn.prod.website-files.com/67e1f63c84121880d6041305/69dc0fdf6c8f1d9af494fec1_Parent%20and%20Child%20Play%20Therapy%20%283%29.webp', 'Play therapy and developmental support illustration'],
-    ['Home-Based Support', '/team/booking-room.png', 'Calm counselling room for home-based mental wellness support']
+    ['Counselling', 'One-to-one talk therapy for personal and family concerns.', 'https://img.shetu66.com/2023/11/09/1699533669014469.png', 'Therapist and client in a calm illustrated counselling room'],
+    ['Anxiety Support', 'Tools to understand worry, panic and fear, and ease them.', 'https://us.123rf.com/450wm/marinanaumova/marinanaumova2509/marinanaumova250900059/252172267-unhappy-woman-has-messy-chaos-in-head-mental-problems-big-hand-holds-an-upset-and-crying-girl.jpg?ver=6', 'Illustration of anxiety support and emotional holding'],
+    ['Stress Management', 'Practical routines for work, study and home pressure.', 'https://fs02.vseosvita.ua/02011e1x-7ad7-1376x768.png', 'Illustration of untangling stress and mental overwhelm'],
+    ['Parent Guidance', "Help parents respond calmly and support their child's growth.", 'https://static.wixstatic.com/media/5f811e_c19ae8c870764a0dbf1235763d9ab876~mv2.webp/v1/fill/w_875%2Ch_556%2Cal_c%2Cq_85%2Cenc_auto/5f811e_c19ae8c870764a0dbf1235763d9ab876~mv2.webp', 'Family therapy illustration with parent and child'],
+    ['Emotional Wellness', 'Build awareness, resilience and healthier ways to cope.', 'https://irp.cdn-website.com/450dd43d/dms3rep/multi/16692786_5767956.jpg', 'Therapist offering protective emotional support illustration'],
+    ['Developmental Support', 'Play-based and skill-based help for focus, learning and behaviour.', 'https://cdn.prod.website-files.com/67e1f63c84121880d6041305/69dc0fdf6c8f1d9af494fec1_Parent%20and%20Child%20Play%20Therapy%20%283%29.webp', 'Play therapy and developmental support illustration'],
+    ['Home-Based Support', 'Sessions in the comfort of your own home.', '/team/booking-room.png', 'Calm counselling room for home-based mental wellness support']
   ];
   const steps = [
-    ['Book Session', CalendarDays],
-    ['Initial Assessment', User],
-    ['Personalised Plan', ClipboardList],
-    ['Regular Support', HeartHandshake],
-    ['Improved Wellbeing', Sparkles]
+    ['Book a Session', 'Choose a suitable time to connect with us and share your concerns.'],
+    ['Initial Assessment', 'We listen, understand your concerns, and learn about your needs.'],
+    ['Personalised Support Plan', 'We suggest an approach based on your individual needs and goals.'],
+    ['Ongoing Support', 'We work with you through regular sessions and review your progress along the way.'],
+    ['Progress Towards Wellbeing', 'Build understanding, develop practical skills, and work towards positive changes at your own pace.']
   ];
 
   return (
     <section className="servicesBand section" id="services">
       <div className="servicesIllustrationPanel">
-        <h2>Our Services</h2>
-        <div className="serviceIcons humanServiceScenes">
-          {services.map(([label, image, alt]) => (
-            <button key={label} className="serviceImageTile" onClick={() => setActiveService(serviceDetails[label])}>
-              <span className="serviceImageFrame">
+        <div className="exampleSectionIntro">
+          <h2>What we offer</h2>
+          <p>Seven practical care options, explained simply so you can choose the right starting point.</p>
+        </div>
+        <div className="offerGrid">
+          {services.map(([label, copy, image, alt]) => (
+            <button key={label} className="offerCell" type="button" onClick={() => setActiveService(serviceDetails[label])}>
+              <span className="offerImage">
                 <img src={image} alt={alt} onError={(event) => event.currentTarget.classList.add('missingMedia')} />
               </span>
-              <b>{label}</b>
+              <strong>{label}</strong>
+              <span>{copy}</span>
             </button>
           ))}
         </div>
       </div>
-      <div className="processPanel">
-        <h2>How It Works</h2>
-        <div className="steps twoColumnSteps">
-          {steps.map(([label, Icon], index) => (
-            <div className="stepRow" key={label}>
-              <span className="stepNumber">{index + 1}</span>
-              <span className="stepDetail">
-                <span className="stepIcon">
-                  <Icon size={26} />
-                </span>
-                <p>{label}</p>
-              </span>
-            </div>
-          ))}
+      <div className="processPanel" aria-labelledby="how-it-works-heading">
+        <div className="exampleSectionIntro">
+          <h2 id="how-it-works-heading">How it works</h2>
+          <p className="workTimelineSubtitle"><em>Getting the right support starts with a simple conversation.</em></p>
         </div>
+        <ol className="workTimeline">
+          {steps.map(([label, copy], index) => (
+            <li className="workStep" key={label}>
+              <span>{index + 1}</span>
+              <strong>{label}</strong>
+              <p>{copy}</p>
+            </li>
+          ))}
+        </ol>
       </div>
       <ServiceInfoModal service={activeService} onClose={() => setActiveService(null)} />
     </section>
@@ -1333,8 +1403,8 @@ const homeSectionChips = [
   ['About', 'about-us'],
   ['Who We Help', 'who'],
   ['Services', 'services'],
+  ['Crisis Support', 'crisis-support'],
   ['Book', 'booking'],
-  ['Crisis Support', 'crisis-support', 'popup'],
   ['FAQs', 'faqs']
 ];
 
@@ -1465,13 +1535,15 @@ function About() {
       </div>
       <div className="aboutCopyPanel">
         <p>
-          NeuroCogno helps people speak openly, understand patterns, and move towards practical wellbeing
-          through confidential counselling and psychological support.
+          At NeuroCogno, we provide a safe and supportive space where children, adults, and families can talk openly
+          about their concerns. We take time to understand each person's needs, help them recognise patterns in their
+          thoughts, feelings, and behaviour, and work together towards practical ways to improve their well-being.
         </p>
-        <div className="aboutCareNotes" aria-label="NeuroCogno care approach">
-          <span>Confidential first conversations</span>
-          <span>Support matched to each person's concern</span>
-          <span>Gentle follow-up without pressure</span>
+        <div className="aboutCareNotes" aria-label="What you can expect from NeuroCogno">
+          <p className="aboutCareNotesHeading">What you can expect from us:</p>
+          <span><strong>A confidential first conversation</strong><small>Share your concerns in a safe, supportive space.</small></span>
+          <span><strong>Support tailored to your needs</strong><small>We understand your situation before suggesting an appropriate approach.</small></span>
+          <span><strong>Guidance at your own pace</strong><small>We respect your comfort, needs, and readiness throughout the process.</small></span>
         </div>
       </div>
     </section>
@@ -1532,7 +1604,7 @@ const founderProfiles = [
   {
     name: 'Founder Name',
     designation: 'Founder, NeuroCogno',
-    image: '/team/founder-photo.png',
+    image: '/images/team/neurocogno-founder-portrait.png',
     alt: 'NeuroCogno founder',
     bio:
       'Editable founder biography placeholder. Add the final name, role and profile copy here when approved.'
@@ -1540,7 +1612,7 @@ const founderProfiles = [
   {
     name: 'Co-Founder Name',
     designation: 'Co-Founder, NeuroCogno',
-    image: '/team/cofounder-photo.png',
+    image: '/images/team/neurocogno-cofounder-portrait.png',
     alt: 'NeuroCogno co-founder',
     bio:
       'Editable co-founder biography placeholder. Replace this copy and image source with the supplied final co-founder details.'
@@ -1548,7 +1620,7 @@ const founderProfiles = [
   {
     name: 'Team Member Name',
     designation: 'NeuroCogno Team',
-    image: '/team/team-member-photo.png',
+    image: '/images/team/neurocogno-team-portrait.png',
     alt: 'NeuroCogno team member',
     bio:
       'Editable team profile placeholder. Add the final approved name, designation and biography for this supplied profile photo.'
@@ -1557,25 +1629,42 @@ const founderProfiles = [
 
 const crisisSupportEntries = [
   {
-    label: 'Emergency services',
-    phone: '112',
-    note: 'For immediate physical danger or life-threatening emergencies.'
+    label: 'Tele-MANAS',
+    phones: [{ display: '14416', href: 'tel:14416' }],
+    note: 'Government of India mental health helpline. Free, 24/7, in English and 20 regional languages.',
+    featured: true
   },
   {
-    label: 'Tele MANAS',
-    phone: '14416',
-    note: '24/7 free mental health helpline in India.'
+    label: 'Vandrevala Foundation',
+    phones: [
+      { display: '1860 266 2345', href: 'tel:18602662345' },
+      { display: '1800 233 3330', href: 'tel:18002333330' }
+    ],
+    note: 'Free, 24/7 crisis support. Call, chat or text.'
   },
   {
-    label: 'NeuroCogno direct support',
-    phone: '',
-    note: 'Use the contact number configured for the website team.'
+    label: 'AASRA',
+    phones: [
+      { display: '022 2754 6669', href: 'tel:02227546669' },
+      { display: '+91 98204 66726', href: 'tel:+919820466726' }
+    ],
+    note: '24/7 crisis support.'
+  },
+  {
+    label: 'iCALL',
+    phones: [{ display: '+91 91529 87821', href: 'tel:+919152987821' }],
+    note: 'Monday to Saturday, 8am to 9pm. Call and email counselling.'
+  },
+  {
+    label: 'Fortis Hospital Helpline',
+    phones: [{ display: '+91 83768 84102', href: 'tel:+918376884102' }],
+    note: 'Hospital helpline for urgent mental health support.'
   }
 ];
 
 function openDestination(item) {
   if (item.hash === 'crisis-support') {
-    window.dispatchEvent(new CustomEvent('neurocogno:open-crisis-support'));
+    navigateTo('/about-us', { hash: 'crisis-support' });
     return;
   }
   navigateTo(item.destination || '/about-us', item.hash ? { hash: item.hash } : undefined);
@@ -1673,7 +1762,7 @@ function FoundersSection({ compact = false }) {
       <div className="founderProfileGrid">
         {founderProfiles.map((profile) => (
           <article key={profile.designation} className="founderProfileCard">
-            <div className="founderProfileImage">
+            <div className="person-photo founderProfileImage">
               <img src={profile.image} alt={profile.alt || profile.name} />
             </div>
             <div>
@@ -1702,18 +1791,20 @@ function FoundersPage({ theme, onToggleTheme }) {
 
 function CrisisSupportPanel({ contact }) {
   const [open, setOpen] = useState(false);
-  const entries = crisisSupportEntries.map((entry) =>
-    entry.label === 'NeuroCogno direct support' ? { ...entry, phone: contact.ceoPhone } : entry
-  );
 
   useEffect(() => {
     const openCrisisSupport = () => setOpen(true);
+    const toggleCrisisSupport = () => setOpen((value) => !value);
     window.addEventListener('neurocogno:open-crisis-support', openCrisisSupport);
-    return () => window.removeEventListener('neurocogno:open-crisis-support', openCrisisSupport);
+    window.addEventListener('neurocogno:toggle-crisis-support', toggleCrisisSupport);
+    return () => {
+      window.removeEventListener('neurocogno:open-crisis-support', openCrisisSupport);
+      window.removeEventListener('neurocogno:toggle-crisis-support', toggleCrisisSupport);
+    };
   }, []);
 
   return (
-    <aside className={`floatingCrisis ${open ? 'open' : ''}`} id="crisis-support" aria-label="Suicide and crisis support">
+    <aside className={`floatingCrisis ${open ? 'open' : ''}`} id="crisis-support-panel" aria-label="Suicide and crisis support">
       <button
         type="button"
         className="crisisOrb"
@@ -1730,29 +1821,83 @@ function CrisisSupportPanel({ contact }) {
           <div className="crisisDrawerHeader">
             <p className="eyebrow">Suicide & crisis support</p>
             <h2>Immediate support</h2>
-            <button type="button" onClick={() => setOpen(false)} aria-label="Close crisis support">
+            <button className="crisisCloseButton" type="button" onClick={() => setOpen(false)} aria-label="Close crisis support">
               <X size={18} />
+              <span>Close</span>
             </button>
           </div>
           <p className="crisisLead">
             If there is immediate danger, contact emergency services first. These resources are shown so help is easy to reach.
           </p>
           <div className="crisisDrawerList">
-            {entries.map((entry) => {
-              const number = String(entry.phone || '').trim();
-              const canCall = /^\+?[\d\s()-]+$/.test(number);
-              return (
-                <article key={entry.label}>
-                  <span>{entry.label}</span>
-                  {canCall ? <a href={`tel:${number.replace(/[^\d+]/g, '')}`}>{number}</a> : <strong>{number}</strong>}
-                  <p>{entry.note}</p>
-                </article>
-              );
-            })}
+            {crisisSupportEntries.map((entry) => (
+              <article key={entry.label}>
+                <span>{entry.label}</span>
+                {entry.phones.map((phone) => <a key={phone.href} href={phone.href}>{phone.display}</a>)}
+                <p>{entry.note}</p>
+              </article>
+            ))}
           </div>
         </div>
       )}
     </aside>
+  );
+}
+
+function CrisisSupportSection({ contact }) {
+  const iconMap = {
+    'Tele-MANAS': HeartPulse,
+    'Vandrevala Foundation': HeartPulse,
+    AASRA: ShieldCheck,
+    iCALL: Phone,
+    'Fortis Hospital Helpline': ShieldCheck
+  };
+
+  return (
+    <section className="crisisSupportHome nbh-help-section" id="crisis-support" aria-labelledby="crisis-support-heading">
+      <div className="nbh-container wrap" id="help">
+        <div className="crisisSupportHomeHeader head">
+          <div className="crisisSupportHomeIntro">
+            <p className="eyebrow">Crisis support numbers</p>
+            <h2 id="crisis-support-heading">Talk to someone now</h2>
+            <p>You do not have to handle this alone. These support services are available for crisis help and emotional distress.</p>
+          </div>
+          <p className="crisisSupportNotice safe" role="note">
+            <strong>In immediate danger?</strong> Call emergency services first. For crisis support, contact one of the helplines below.
+          </p>
+        </div>
+        <ul className="crisisSupportHomeGrid cards">
+          {crisisSupportEntries.map((entry) => {
+            const Icon = iconMap[entry.label] || Phone;
+            return (
+              <li className={`c ${entry.featured ? 'featured' : ''}`} key={entry.label}>
+                <i className="ico" aria-hidden="true">
+                  <Icon size={28} />
+                </i>
+                <span className="label">{entry.label}</span>
+                <div className="crisisNumbers">
+                  {entry.phones.map((phone) => (
+                    <a className="num" key={phone.href} href={phone.href} aria-label={`Call ${entry.label} on ${phone.display}`}>
+                      {phone.display}
+                    </a>
+                  ))}
+                </div>
+                <p>{entry.note}</p>
+                <div className="crisisCallButtons">
+                  {entry.phones.map((phone) => (
+                    <a className="crisisCallButton btn" key={`button-${phone.href}`} href={phone.href} aria-label={`Call ${entry.label} on ${phone.display}`}>
+                      <Phone size={20} />
+                      <span>Call {phone.display}</span>
+                    </a>
+                  ))}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="crisisSupportDisclaimer">Counselling is not a substitute for emergency care.</p>
+      </div>
+    </section>
   );
 }
 
@@ -1791,7 +1936,7 @@ function FounderProfilesModal({ onClose }) {
         <div className="founderProfileGrid founderProfileGridModal">
           {founderProfiles.map((profile, index) => (
             <article key={profile.image} className={`founderProfileCard ${index === 0 ? 'mainFounderCard' : ''}`}>
-              <div className="founderProfileImage">
+              <div className="person-photo founderProfileImage">
                 <img src={profile.image} alt={profile.alt || profile.name} />
               </div>
               <div>
@@ -1813,8 +1958,8 @@ function FounderStory() {
 
   return (
     <section className="founderStory section" aria-label="NeuroCogno founder story">
-      <div className="founderPortrait">
-        <img src="/team/founder-photo.png" alt="NeuroCogno main CEO" className="objectFitFace" />
+      <div className="person-photo founderPortrait">
+        <img src="/images/team/neurocogno-founder-portrait.png" alt="NeuroCogno main CEO" />
       </div>
       <div className="founderCopy">
         <p className="eyebrow">Founder’s note</p>
@@ -2108,38 +2253,52 @@ function Booking({ config }) {
 
   return (
     <>
-      <section className="booking bookingCta section" id="booking">
-        <div className="bookingCopy">
-          <h2>Book an Appointment</h2>
-          <p>Take the first step with one clear request form. The team can call, WhatsApp, or guide you toward the right next step.</p>
-          {['100% Confidential', 'Safe & Supportive Environment', 'Professional Guidance', 'Flexible Scheduling'].map(
-            (item) => (
-              <span key={item}>
-                <CheckCircle size={18} />
-                {item}
-              </span>
-            )
-          )}
-          <div className="bookingSelfCheck">
-            <p>Unsure what to share first?</p>
-            <button className="outlineButton" type="button" onClick={() => setSelfCheckOpen(true)}>
-              <Brain size={17} />
-              Take a Gentle Self-Check
-            </button>
-          </div>
-          <div className="bookingCtaActions">
-            <button className="primaryButton" type="button" onClick={goToBooking}>
-              <CalendarDays size={18} />
-              Book Appointment
-            </button>
-            <a className="outlineButton" href={`tel:${config.contact.ceoPhone}`}>
-              <Phone size={18} />
-              Call the Team
-            </a>
-            <a className="outlineButton" href="/api/public/whatsapp-help" target="_blank" rel="noopener noreferrer">
-              <Phone size={18} />
-              WhatsApp
-            </a>
+      <section className="bookingSection" id="booking">
+        <div className="nbh-container">
+          <div className="bookingCard">
+            <div className="bookingCopy">
+              <p className="eyebrow">Start here</p>
+              <h2>Book an Appointment</h2>
+              <p>Take the first step with a simple appointment request form. Our team will contact you by phone or WhatsApp to understand your needs and guide you towards the next steps.</p>
+              <div className="bookingTrustGrid">
+                {['100% Confidential', 'Safe and Supportive Environment', 'Professional Guidance', 'Flexible Scheduling'].map(
+                  (item) => (
+                    <span key={item}>
+                      <CheckCircle size={24} />
+                      {item}
+                    </span>
+                  )
+                )}
+              </div>
+            </div>
+            <div className="bookingActionCard">
+              <button className="primaryButton" type="button" onClick={goToBooking}>
+                <CalendarDays size={22} />
+                Book Appointment
+              </button>
+              <div className="bookingContactRow">
+                <a className="outlineButton" href={`tel:${config.contact.ceoPhone}`}>
+                  <Phone size={22} />
+                  Call the Team
+                </a>
+                <a className="outlineButton" href="/api/public/whatsapp-help" target="_blank" rel="noopener noreferrer">
+                  <Phone size={22} />
+                  WhatsApp
+                </a>
+              </div>
+              <div className="bookingSelfCheck">
+                <i aria-hidden="true">
+                  <Sparkles size={22} />
+                </i>
+                <div>
+                  <strong>Not sure what to share first?</strong>
+                  <p>A short, private self-check can help.</p>
+                </div>
+                <button type="button" onClick={() => setSelfCheckOpen(true)}>
+                  Start →
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -2201,7 +2360,7 @@ function MovingCardStrip({ title, kicker, items, id }) {
   }, [selectedBlog]);
 
   return (
-    <section className="marqueeSection section" id={id}>
+    <section className={`marqueeSection section ${isBlogStrip ? 'insightPhotoWall' : ''}`} id={id}>
       <div className="marqueeHeader">
         <p className="eyebrow">{kicker}</p>
         <h2>{title}</h2>
@@ -2253,7 +2412,7 @@ const insightResources = [
   { title: 'Blogs', id: 'insight-blogs', copy: 'Expert-backed articles on emotional wellness, child development, stress, relationships and parent guidance.' },
   { title: 'Podcasts', id: 'insight-podcasts', copy: 'Space for NeuroCogno audio conversations, expert interviews and educational series.' },
   { title: 'Expert Articles', id: 'insight-expert-articles', copy: 'Long-form explainers, clinical reflections and practical mental wellness resources.' },
-  { title: 'Resources', id: 'insight-resources', copy: 'Downloadable guides, checklists and worksheets can be added here later.' },
+  { title: 'Resources', id: 'insight-resources', copy: 'Downloadable guides, checklists and worksheets for practical wellbeing support.' },
   { title: 'Photo Stories', id: 'insight-media', copy: 'Polaroid-style snapshots from awareness programs, shoots and community initiatives.' }
 ];
 
@@ -2317,65 +2476,94 @@ const insightSectionFallbacks = {
       image: '/insights/creative/creative-06.jpeg',
       tag: 'Downloadable Guide',
       title: 'Worksheets, checklists and simple support tools',
-      copy: 'Add resource cards here for guides, self-check sheets, parent prompts, classroom tools and psychoeducation material.',
+      copy: 'Practical guides, self-check sheets, parent prompts and classroom tools for everyday care.',
       alt: 'Clay activity representing hands-on wellbeing resource'
     },
     {
       image: '/insights/creative/creative-01.jpeg',
       tag: 'Family Resource',
       title: 'Small tools for daily emotional support',
-      copy: 'This section can hold practical resources families can revisit before or after sessions.',
+      copy: 'Simple resources families can revisit before or after sessions for steady emotional support.',
       alt: 'Block tower activity representing family resource canvas'
     }
   ]
 };
 
-function InsightSectionCanvas({ resource, items = [] }) {
-  const cards = items.length ? items : insightSectionFallbacks[resource.id] || [];
+function InsightImageFrame({ image, alt, title, badge }) {
+  const src = image || '/logo.png';
+  const safeAlt = alt || title || 'NeuroCogno insight visual';
 
   return (
-    <section id={resource.id} className="insightResourcePanel insightCanvasSection">
-      <div className="insightCanvasSectionIntro">
-        <p className="eyebrow">{resource.title}</p>
-        <h3>{resource.title}</h3>
-        <p>{resource.copy}</p>
-      </div>
-      <div className="insightCanvasCards">
-        {cards.map((item, index) => (
-          <article key={`${resource.id}-${item.title}-${index}`}>
-            <img src={item.image} alt={item.alt || item.title || resource.title} onError={(event) => event.currentTarget.classList.add('missingMedia')} />
-            <div>
-              <span>{item.tag}</span>
-              <h4>{item.title}</h4>
-              {item.copy && <p>{item.copy}</p>}
-            </div>
-          </article>
-        ))}
-      </div>
-    </section>
+    <div className="referenceInsightImage">
+      {badge && <span className="referenceInsightBadge">{badge}</span>}
+      <img className="bg" src={src} alt="" aria-hidden="true" loading="lazy" decoding="async" />
+      <img className="fg" src={src} alt={safeAlt} loading="lazy" decoding="async" />
+    </div>
   );
 }
+
+function ReferenceInsightCard({ item, actionLabel = '', badge = '' }) {
+  const href = item.href || item.link || item.url || '';
+  const content = (
+    <>
+      <InsightImageFrame image={item.image} alt={item.alt} title={item.title} badge={badge} />
+      <div className="referenceInsightBody">
+        {item.tag && <span className="referenceInsightTag">{item.tag}</span>}
+        <h4>{item.title}</h4>
+        {item.copy && <p>{item.copy}</p>}
+        {actionLabel && (
+          href ? (
+            <a className="referenceInsightLink" href={href}>
+              {actionLabel}
+            </a>
+          ) : (
+            <span className="referenceInsightLink" aria-hidden="true">
+              {actionLabel}
+            </span>
+          )
+        )}
+      </div>
+    </>
+  );
+
+  return <article className="referenceInsightCard">{content}</article>;
+}
+
 function InsightResourceSections({ content = [] }) {
-  const placements = {
-    'insight-blogs': 'insights.blogs',
-    'insight-expert-articles': 'insights.expert',
-    'insight-resources': 'insights.resources'
-  };
+  const blogCards = carouselFromContent(content, insightSectionFallbacks['insight-blogs'], 'insights.blogs')
+    .slice(0, 2)
+    .map((item) => ({ ...item, actionLabel: 'Read article →', badge: 'Article' }));
+  const resourceCards = carouselFromContent(content, insightSectionFallbacks['insight-resources'], 'insights.resources')
+    .slice(0, 2)
+    .map((item) => ({ ...item, actionLabel: 'Download →', badge: 'Resource' }));
+  const cards = [...blogCards, ...resourceCards].slice(0, 4);
 
   return (
-    <div className="insightResourceSections" aria-label="Insight written resources">
-      {insightResources.filter((item) => {
-        if (['insight-media', 'insight-podcasts'].includes(item.id)) return false;
-        if (item.id === 'insight-expert-articles') return featureFlags.showExpertArticles;
-        return true;
-      }).map((item) => (
-        <InsightSectionCanvas
-          key={item.id}
-          resource={item}
-          items={carouselFromContent(content, [], placements[item.id])}
-        />
-      ))}
-    </div>
+    <section id="insight-blogs" className="referenceInsightSection blogsResourcesSection" aria-label="Blogs and resources">
+      <div className="referenceInsightWrap wrap">
+        <span id="insight-resources" className="referenceInsightAnchor" aria-hidden="true" />
+        <div className="referenceInsightHeader">
+          <div>
+            <p className="eyebrow">Readable care tools</p>
+            <h3>Blogs and resources</h3>
+          </div>
+          <p>
+            Expert-backed articles, gentle explainers and practical resources for emotional wellness, child development,
+            stress, relationships and parent guidance.
+          </p>
+        </div>
+        <div className="referenceInsightGrid grid">
+          {cards.map((item, index) => (
+            <ReferenceInsightCard
+              key={`blogs-resources-${item.title}-${index}`}
+              item={item}
+              actionLabel={item.actionLabel}
+              badge={item.badge}
+            />
+          ))}
+        </div>
+      </div>
+    </section>
   );
 }
 const insightCanvasFallback = [
@@ -2486,41 +2674,25 @@ const creativeTherapyFallback = [
 ];
 
 function CreativeTherapyCanvas({ items = [] }) {
-  const highlights = items.length ? items : creativeTherapyFallback;
-  const lead = highlights[0];
-  const rest = highlights.slice(1, 7);
+  const highlights = (items.length ? items : creativeTherapyFallback).slice(0, 8);
 
   return (
-    <section className="creativeTherapyCanvas" id="insight-photo-stories" aria-label="Child creativity and therapy activity highlights">
-      <div className="creativeCanvasIntro">
-        <p className="eyebrow">Child creativity, play and expressive work</p>
-        <h3>Therapy moments without exposing identity.</h3>
-        <p>
-          NeuroCogno can highlight child-safe creative work, play-based activities and art expressions while keeping privacy intact.
-          These visual stories help families understand how therapeutic activities can support emotion, attention, confidence and communication.
-        </p>
-      </div>
-      <div className="creativeCanvasGrid">
-        {lead && (
-          <article className="creativeFeature">
-            <img src={lead.image} alt={lead.alt || lead.title || 'NeuroCogno creative therapy highlight'} loading="lazy" decoding="async" />
-            <div>
-              <span>{lead.tag}</span>
-              <h4>{lead.title}</h4>
-              <p>{lead.copy}</p>
-            </div>
-          </article>
-        )}
-        <div className="creativeMiniGrid">
-          {rest.map((item, index) => (
-            <article key={`${item.title}-${index}`} className={`creativeMini miniTone${index + 1}`}>
-              <img src={item.image} alt={item.alt || item.title || 'NeuroCogno creative work'} loading="lazy" decoding="async" />
-              <div>
-                <span>{item.tag}</span>
-                <h4>{item.title}</h4>
-                <p>{item.copy}</p>
-              </div>
-            </article>
+    <section className="referenceInsightSection creativeTherapyCanvas" id="insight" aria-label="Child creativity and therapy activity highlights">
+      <div className="referenceInsightWrap wrap">
+        <span id="insight-photo-stories" className="referenceInsightAnchor" aria-hidden="true" />
+        <div className="referenceInsightHeader">
+          <div>
+            <p className="eyebrow">Child creativity, play and expressive work</p>
+            <h3>Therapy moments without exposing identity.</h3>
+          </div>
+          <p>
+            NeuroCogno can highlight child-safe creative work, play-based activities and art expressions while keeping privacy intact.
+            These visual stories help families understand how therapeutic activities can support emotion, attention, confidence and communication.
+          </p>
+        </div>
+        <div className="referenceInsightGrid grid">
+          {highlights.map((item, index) => (
+            <ReferenceInsightCard key={`creative-therapy-${item.title}-${index}`} item={item} />
           ))}
         </div>
       </div>
@@ -2642,7 +2814,7 @@ function WorkshopsEvents({ content = [] }) {
 function TestimonialsFaq({ contact }) {
   const faqs = [
     ['How long is a counselling session?', 'Most sessions are planned for 45 to 60 minutes.'],
-    ['Is counselling confidential?', 'Yes. Client privacy and consent are handled carefully.'],
+    ['Is counselling confidential?', 'Yes. At NeuroCogno, we respect your privacy and handle personal information with care. Information shared during counselling is kept confidential, and consent is obtained before sharing information, except where disclosure is required or permitted by applicable law or professional obligations.'],
     ['Are online sessions available?', 'Yes. The team can support online and in-person sessions.'],
     ['How do I book a session?', 'Use the appointment form or connect with the NeuroCogno team directly.']
   ];
@@ -2693,29 +2865,33 @@ function Footer({ contact }) {
         <p>Empowering minds. Enriching lives.</p>
       </div>
       <div>
-        <h3>Contact Us</h3>
+        <h3>Contact</h3>
         <a href={`tel:${contact.ceoPhone}`}>
-          <Phone size={16} /> {contact.ceoPhone}
+          {contact.ceoPhone}
         </a>
         {(contact.emails?.length ? contact.emails : [contact.email]).map((email) => (
           <a href={`mailto:${email}`} key={email}>
-            <Mail size={16} /> {email}
+            {email}
           </a>
         ))}
         <p>{contact.address}</p>
       </div>
       <div>
-        <h3>Direct Support</h3>
-        <a href={`tel:${contact.ceoPhone}`}>
-          <Phone size={18} /> Connect with Team
-        </a>
-        <button onClick={goToBooking}>
-          <CalendarDays size={18} /> Book Appointment
-        </button>
+        <h3>Quick links</h3>
+        <button onClick={goToBooking}>Book appointment</button>
         <a href="/api/public/whatsapp-help" target="_blank" rel="noopener noreferrer">
-          <Phone size={18} /> WhatsApp Team
+          WhatsApp the team
         </a>
+        <button onClick={() => navigateTo('/about-us', { hash: 'faqs' })}>FAQs</button>
+        <button onClick={() => navigateTo('/services')}>Services</button>
       </div>
+      <div className="footerEmergency">
+        <strong>Need help right now?</strong>
+        <a href="tel:14416">Tele-MANAS: 14416</a>
+        <p>Free, confidential, 24/7.</p>
+      </div>
+      <p className="footerCopyright">© 2026 NeuroCogno</p>
+      <p className="footerDisclaimer">Counselling is not a substitute for emergency care.</p>
     </footer>
   );
 }
@@ -4551,7 +4727,6 @@ function SiteLayout({ config, theme, onToggleTheme, children, onSurveyLeadReady,
       {showFloatingBubbles && (
         <>
           <AnnouncementPanel />
-          <CrisisSupportPanel contact={config.contact} />
         </>
       )}
       {footerSlot}
@@ -4590,6 +4765,7 @@ function AboutUsPage({ theme, onToggleTheme }) {
       <About />
       <WhoWeHelp />
       <Services />
+      <CrisisSupportSection contact={config.contact} />
       <Booking config={config} onLeadReady={setPendingLead} />
       <TestimonialsFaq contact={config.contact} />
     </SiteLayout>
