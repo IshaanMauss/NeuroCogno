@@ -18192,3 +18192,14 @@ html[data-theme="dark"] .issuesGridSub .issueIconRing {
     gap: 18px;
   }
 }
+
+.founderModalCredentials {
+  color: #5f91ad !important;
+  font-size: 0.86rem !important;
+  font-weight: 650 !important;
+  line-height: 1.5 !important;
+}
+
+html[data-theme="dark"] .founderModalCredentials {
+  color: #9fd2e6 !important;
+}
