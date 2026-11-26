@@ -18203,3 +18203,13 @@ html[data-theme="dark"] .issuesGridSub .issueIconRing {
 html[data-theme="dark"] .founderModalCredentials {
   color: #9fd2e6 !important;
 }
+
+/* --- Standalone "How it works" section on the home page --- */
+.howItWorksStandalone.servicesBand {
+  grid-template-columns: 1fr !important;
+}
+
+.howItWorksStandalone .processPanel {
+  max-width: min(900px, 100%);
+  margin: 0 auto;
+}

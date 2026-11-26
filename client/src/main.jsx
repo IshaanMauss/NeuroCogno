@@ -1324,6 +1324,36 @@ function ServiceInfoModal({ service, onClose }) {
   );
 }
 
+const howItWorksSteps = [
+  ['Book a Session', 'Choose a suitable time to connect with us and share your concerns.'],
+  ['Initial Assessment', 'We listen, understand your concerns, and learn about your needs.'],
+  ['Personalised Support Plan', 'We suggest an approach based on your individual needs and goals.'],
+  ['Ongoing Support', 'We work with you through regular sessions and review your progress along the way.'],
+  ['Progress Towards Wellbeing', 'Build understanding, develop practical skills, and work towards positive changes at your own pace.']
+];
+
+function HowItWorksHome() {
+  return (
+    <section className="servicesBand section howItWorksStandalone" id="how-it-works" aria-label="How NeuroCogno support works">
+      <div className="processPanel" aria-labelledby="how-it-works-heading-home">
+        <div className="exampleSectionIntro">
+          <h2 id="how-it-works-heading-home">How it works</h2>
+          <p className="workTimelineSubtitle"><em>Getting the right support starts with a simple conversation.</em></p>
+        </div>
+        <ol className="workTimeline">
+          {howItWorksSteps.map(([label, copy], index) => (
+            <li className="workStep" key={label}>
+              <span>{index + 1}</span>
+              <strong>{label}</strong>
+              <p>{copy}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
+}
+
 function Services() {
   const [activeService, setActiveService] = useState(null);
   const services = [
@@ -1331,13 +1361,6 @@ function Services() {
     ['Parent Guidance', "Help parents respond calmly and support their child's growth.", 'https://static.wixstatic.com/media/5f811e_c19ae8c870764a0dbf1235763d9ab876~mv2.webp/v1/fill/w_875%2Ch_556%2Cal_c%2Cq_85%2Cenc_auto/5f811e_c19ae8c870764a0dbf1235763d9ab876~mv2.webp', 'Family therapy illustration with parent and child'],
     ['Developmental Support', 'Play-based and skill-based help for focus, learning and behaviour.', 'https://cdn.prod.website-files.com/67e1f63c84121880d6041305/69dc0fdf6c8f1d9af494fec1_Parent%20and%20Child%20Play%20Therapy%20%283%29.webp', 'Play therapy and developmental support illustration'],
     ['Home-Based Support', 'Sessions in the comfort of your own home.', '/team/booking-room.png', 'Calm counselling room for home-based mental wellness support']
-  ];
-  const steps = [
-    ['Book a Session', 'Choose a suitable time to connect with us and share your concerns.'],
-    ['Initial Assessment', 'We listen, understand your concerns, and learn about your needs.'],
-    ['Personalised Support Plan', 'We suggest an approach based on your individual needs and goals.'],
-    ['Ongoing Support', 'We work with you through regular sessions and review your progress along the way.'],
-    ['Progress Towards Wellbeing', 'Build understanding, develop practical skills, and work towards positive changes at your own pace.']
   ];
 
   return (
@@ -1365,7 +1388,7 @@ function Services() {
           <p className="workTimelineSubtitle"><em>Getting the right support starts with a simple conversation.</em></p>
         </div>
         <ol className="workTimeline">
-          {steps.map(([label, copy], index) => (
+          {howItWorksSteps.map(([label, copy], index) => (
             <li className="workStep" key={label}>
               <span>{index + 1}</span>
               <strong>{label}</strong>
@@ -4879,6 +4902,7 @@ function AboutUsPage({ theme, onToggleTheme }) {
       <About />
       <WhoWeHelp />
       <IssuesWeAssist />
+      <HowItWorksHome />
       <CrisisSupportSection contact={config.contact} />
       <Booking config={config} onLeadReady={setPendingLead} />
       <TestimonialsFaq contact={config.contact} />
