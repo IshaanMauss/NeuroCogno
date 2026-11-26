@@ -2,12 +2,17 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import {
+  Activity,
   Baby,
   Brain,
   CalendarDays,
   CheckCircle,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   ClipboardList,
+  CloudRain,
+  HeartCrack,
   HeartHandshake,
   HeartPulse,
   Leaf,
@@ -20,6 +25,7 @@ import {
   Phone,
   Send,
   ShieldCheck,
+  Smile,
   Sparkles,
   Sun,
   User,
@@ -1318,10 +1324,7 @@ function Services() {
   const [activeService, setActiveService] = useState(null);
   const services = [
     ['Counselling', 'One-to-one talk therapy for personal and family concerns.', 'https://img.shetu66.com/2023/11/09/1699533669014469.png', 'Therapist and client in a calm illustrated counselling room'],
-    ['Anxiety Support', 'Tools to understand worry, panic and fear, and ease them.', 'https://us.123rf.com/450wm/marinanaumova/marinanaumova2509/marinanaumova250900059/252172267-unhappy-woman-has-messy-chaos-in-head-mental-problems-big-hand-holds-an-upset-and-crying-girl.jpg?ver=6', 'Illustration of anxiety support and emotional holding'],
-    ['Stress Management', 'Practical routines for work, study and home pressure.', 'https://fs02.vseosvita.ua/02011e1x-7ad7-1376x768.png', 'Illustration of untangling stress and mental overwhelm'],
     ['Parent Guidance', "Help parents respond calmly and support their child's growth.", 'https://static.wixstatic.com/media/5f811e_c19ae8c870764a0dbf1235763d9ab876~mv2.webp/v1/fill/w_875%2Ch_556%2Cal_c%2Cq_85%2Cenc_auto/5f811e_c19ae8c870764a0dbf1235763d9ab876~mv2.webp', 'Family therapy illustration with parent and child'],
-    ['Emotional Wellness', 'Build awareness, resilience and healthier ways to cope.', 'https://irp.cdn-website.com/450dd43d/dms3rep/multi/16692786_5767956.jpg', 'Therapist offering protective emotional support illustration'],
     ['Developmental Support', 'Play-based and skill-based help for focus, learning and behaviour.', 'https://cdn.prod.website-files.com/67e1f63c84121880d6041305/69dc0fdf6c8f1d9af494fec1_Parent%20and%20Child%20Play%20Therapy%20%283%29.webp', 'Play therapy and developmental support illustration'],
     ['Home-Based Support', 'Sessions in the comfort of your own home.', '/team/booking-room.png', 'Calm counselling room for home-based mental wellness support']
   ];
@@ -1338,7 +1341,7 @@ function Services() {
       <div className="servicesIllustrationPanel">
         <div className="exampleSectionIntro">
           <h2>What we offer</h2>
-          <p>Seven practical care options, explained simply so you can choose the right starting point.</p>
+          <p>Four practical care options, explained simply so you can choose the right starting point.</p>
         </div>
         <div className="offerGrid">
           {services.map(([label, copy, image, alt]) => (
@@ -1371,6 +1374,44 @@ function Services() {
     </section>
   );
 }
+
+const issuesWeAssist = [
+  ['Anxiety', 'Racing thoughts, restlessness and persistent worry.', Brain],
+  ['Depression', 'Low mood, low energy and loss of interest.', CloudRain],
+  ['Stress Management', 'Pressure from work, study, family or daily life.', Activity],
+  ['Relationship Challenges', 'Conflict, communication and connection concerns.', HeartHandshake],
+  ['Emotional Wellbeing', 'Building self-awareness and healthier coping.', Smile],
+  ['Self-Esteem and Confidence', 'Self-worth, identity and inner confidence.', ShieldCheck],
+  ['Grief and Loss', 'Support through bereavement and significant change.', HeartCrack],
+  ['Gender and Sexual Concerns', 'A safe, respectful space for identity and concerns.', Users]
+];
+
+function IssuesWeAssist() {
+  return (
+    <section className="issuesWeAssist section" id="issues-we-assist" aria-labelledby="issues-we-assist-heading">
+      <div className="exampleSectionIntro">
+        <p className="eyebrow">Support, without judgement</p>
+        <h2 id="issues-we-assist-heading">Issues we assist with</h2>
+        <p>
+          NeuroCogno works with a wide range of everyday mental health and developmental concerns. This is a general
+          overview of what we can help with, across children, teens, adults, seniors and families.
+        </p>
+      </div>
+      <div className="issuesGrid">
+        {issuesWeAssist.map(([label, copy, Icon]) => (
+          <div className="issueCell" key={label}>
+            <span className="issueIconRing" aria-hidden="true">
+              <Icon size={28} />
+            </span>
+            <strong>{label}</strong>
+            <span className="issueCopy">{copy}</span>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 const traversalLinks = [
   ['/about-us', 'Start with About Us', 'Meet NeuroCogno and book an appointment'],
   ['/neurocogno-insight', 'Read NeuroCogno Insight', 'Blogs, education, videos and resources'],
@@ -1402,7 +1443,8 @@ function PageLinks({ current }) {
 const homeSectionChips = [
   ['About', 'about-us'],
   ['Who We Help', 'who'],
-  ['Services', 'services'],
+  ['Issues We Assist', 'issues-we-assist'],
+  ['Services', '/services', 'navigate'],
   ['Crisis Support', 'crisis-support'],
   ['Book', 'booking'],
   ['FAQs', 'faqs']
@@ -1413,6 +1455,11 @@ function HomeSectionRail() {
     if (action === 'popup' && id === 'crisis-support') {
       window.dispatchEvent(new CustomEvent('neurocogno:open-crisis-support'));
       track('section_jump', { section: id, mode: 'popup' });
+      return;
+    }
+    if (action === 'navigate') {
+      track('section_jump', { section: id, mode: 'navigate' });
+      navigateTo(id);
       return;
     }
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1922,30 +1969,74 @@ function FaqAccordion({ items }) {
   );
 }
 function FounderProfilesModal({ onClose }) {
+  const [index, setIndex] = useState(0);
+  const total = founderProfiles.length;
+  const profile = founderProfiles[index];
+
+  const goPrev = () => setIndex((current) => (current - 1 + total) % total);
+  const goNext = () => setIndex((current) => (current + 1) % total);
+
+  useEffect(() => {
+    function handleKey(event) {
+      if (event.key === 'Escape') onClose();
+      if (event.key === 'ArrowLeft') goPrev();
+      if (event.key === 'ArrowRight') goNext();
+    }
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [total]);
+
   return createPortal(
     <div className="founderModalOverlay" role="dialog" aria-modal="true" aria-label="NeuroCogno founders and partners">
-      <article className="founderModal">
+      <article className="founderModal founderModalPaged">
         <button className="closeButton" type="button" onClick={onClose} aria-label="Close founder details">
           ×
         </button>
         <div className="founderModalHeader">
           <p className="eyebrow">Founder & co-partners</p>
           <h2>People behind NeuroCogno</h2>
-          <p>Final names, designations and biographies can be updated here when you share the approved content.</p>
         </div>
-        <div className="founderProfileGrid founderProfileGridModal">
-          {founderProfiles.map((profile, index) => (
-            <article key={profile.image} className={`founderProfileCard ${index === 0 ? 'mainFounderCard' : ''}`}>
-              <div className="person-photo founderProfileImage">
-                <img src={profile.image} alt={profile.alt || profile.name} />
-              </div>
-              <div>
-                <span>{index === 0 ? 'Main CEO' : profile.designation}</span>
-                <h3>{profile.name}</h3>
-                <p>{profile.bio}</p>
-              </div>
-            </article>
-          ))}
+        <div className="founderModalPage" key={profile.image}>
+          <div className="person-photo founderProfileImage founderModalImage">
+            <img src={profile.image} alt={profile.alt || profile.name} />
+          </div>
+          <div className="founderModalPageBody">
+            <span>{index === 0 ? 'Main CEO' : profile.designation}</span>
+            <h3>{profile.name}</h3>
+            <p>{profile.bio}</p>
+          </div>
+        </div>
+        <div className="founderModalNav">
+          <button
+            type="button"
+            className="founderModalArrow"
+            onClick={goPrev}
+            aria-label="Previous founder"
+            disabled={total < 2}
+          >
+            <ChevronLeft size={20} />
+          </button>
+          <div className="founderModalDots" role="tablist" aria-label="Founder pages">
+            {founderProfiles.map((item, itemIndex) => (
+              <button
+                key={item.image}
+                type="button"
+                className={itemIndex === index ? 'active' : ''}
+                aria-label={`Show ${item.name}`}
+                aria-current={itemIndex === index}
+                onClick={() => setIndex(itemIndex)}
+              />
+            ))}
+          </div>
+          <button
+            type="button"
+            className="founderModalArrow"
+            onClick={goNext}
+            aria-label="Next founder"
+            disabled={total < 2}
+          >
+            <ChevronRight size={20} />
+          </button>
         </div>
       </article>
     </div>,
@@ -4764,7 +4855,7 @@ function AboutUsPage({ theme, onToggleTheme }) {
       <Hero contact={config.contact} content={homepageContent} />
       <About />
       <WhoWeHelp />
-      <Services />
+      <IssuesWeAssist />
       <CrisisSupportSection contact={config.contact} />
       <Booking config={config} onLeadReady={setPendingLead} />
       <TestimonialsFaq contact={config.contact} />
@@ -4808,6 +4899,7 @@ function ServicesPage({ theme, onToggleTheme }) {
 
   return (
     <SiteLayout config={config} theme={theme} onToggleTheme={onToggleTheme}>
+      <Services />
       <ServicesDocumentation />
     </SiteLayout>
   );
