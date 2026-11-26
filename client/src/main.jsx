@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import {
   Activity,
   Baby,
+  BookOpen,
   Brain,
   CalendarDays,
   CheckCircle,
@@ -15,6 +16,7 @@ import {
   HeartCrack,
   HeartHandshake,
   HeartPulse,
+  Infinity as InfinityIcon,
   Leaf,
   Lock,
   LogOut,
@@ -23,6 +25,7 @@ import {
   Monitor,
   Moon,
   Phone,
+  Puzzle,
   Send,
   ShieldCheck,
   Smile,
@@ -33,7 +36,8 @@ import {
   Download,
   Wifi,
   Wrench,
-  X
+  X,
+  Zap
 } from 'lucide-react';
 import { io } from 'socket.io-client';
 import './styles.css';
@@ -1386,6 +1390,13 @@ const issuesWeAssist = [
   ['Gender and Sexual Concerns', 'A safe, respectful space for identity and concerns.', Users]
 ];
 
+const neurodevelopmentalDisorders = [
+  ['Intellectual Disabilities', 'Support suited to each person\u2019s pace, strengths and needs.', Puzzle],
+  ['Autism Spectrum Disorder', 'Understanding, communication and skill-building support.', InfinityIcon],
+  ['Attention-Deficit Hyperactivity Disorder', 'Focus, impulse control and everyday routine support.', Zap],
+  ['Specific Learning Disorder', 'Practical strategies for reading, writing and maths challenges.', BookOpen]
+];
+
 function IssuesWeAssist() {
   return (
     <section className="issuesWeAssist section" id="issues-we-assist" aria-labelledby="issues-we-assist-heading">
@@ -1407,6 +1418,23 @@ function IssuesWeAssist() {
             <span className="issueCopy">{copy}</span>
           </div>
         ))}
+      </div>
+      <div className="issuesSubGroup" aria-labelledby="neurodevelopmental-heading">
+        <div className="issuesSubGroupHeader">
+          <h3 id="neurodevelopmental-heading">Neurodevelopmental Disorders</h3>
+          <p>Specialised, individualised support across the neurodevelopmental spectrum.</p>
+        </div>
+        <div className="issuesGrid issuesGridSub">
+          {neurodevelopmentalDisorders.map(([label, copy, Icon]) => (
+            <div className="issueCell" key={label}>
+              <span className="issueIconRing" aria-hidden="true">
+                <Icon size={28} />
+              </span>
+              <strong>{label}</strong>
+              <span className="issueCopy">{copy}</span>
+            </div>
+          ))}
+        </div>
       </div>
     </section>
   );
