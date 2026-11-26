@@ -1382,21 +1382,6 @@ function Services() {
           ))}
         </div>
       </div>
-      <div className="processPanel" aria-labelledby="how-it-works-heading">
-        <div className="exampleSectionIntro">
-          <h2 id="how-it-works-heading">How it works</h2>
-          <p className="workTimelineSubtitle"><em>Getting the right support starts with a simple conversation.</em></p>
-        </div>
-        <ol className="workTimeline">
-          {howItWorksSteps.map(([label, copy], index) => (
-            <li className="workStep" key={label}>
-              <span>{index + 1}</span>
-              <strong>{label}</strong>
-              <p>{copy}</p>
-            </li>
-          ))}
-        </ol>
-      </div>
       <ServiceInfoModal service={activeService} onClose={() => setActiveService(null)} />
     </section>
   );

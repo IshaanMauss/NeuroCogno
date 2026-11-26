@@ -18213,3 +18213,51 @@ html[data-theme="dark"] .founderModalCredentials {
   max-width: min(900px, 100%);
   margin: 0 auto;
 }
+
+/* --- Services page: offer grid only, "How it works" lives on the home page --- */
+#services.servicesBand {
+  grid-template-columns: 1fr !important;
+}
+
+#services .servicesIllustrationPanel {
+  max-width: min(900px, 100%);
+  margin: 0 auto;
+}
+
+/* --- Centralize "Issues We Assist" to match the rest of the home page --- */
+.issuesWeAssist.section {
+  max-width: 1040px !important;
+  padding: 0 28px !important;
+}
+
+.issuesWeAssist .exampleSectionIntro {
+  max-width: 100% !important;
+  text-align: center !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+}
+
+.issuesWeAssist .exampleSectionIntro p {
+  max-width: 640px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.issuesSubGroupHeader {
+  max-width: 100% !important;
+  text-align: center !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+}
+
+.issuesSubGroupHeader p {
+  max-width: 640px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+@media (max-width: 980px) {
+  .issuesWeAssist.section {
+    max-width: 760px !important;
+  }
+}
