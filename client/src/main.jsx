@@ -1024,6 +1024,7 @@ const helpCards = [
     title: 'Children',
     Icon: Baby,
     avatar: 'child',
+    photo: '/images/life-stages/children.jpg',
     points: ['Individualised Support', 'Home-Based Support', 'Individualised Education Plans', 'Parent and Family Guidance'],
     detail:
       'Every child has unique strengths, needs, and ways of experiencing the world. At NeuroCogno, we provide individualised support for neurodivergent, neurotypical, and gifted children, helping them develop essential life skills, build independence, and participate more confidently in their everyday environments.\n\nOur approach focuses on understanding each child as an individual and creating support strategies that suit their needs, both at home and in other important settings.',
@@ -1038,6 +1039,7 @@ const helpCards = [
     title: 'Teenagers',
     Icon: Sparkles,
     avatar: 'teen',
+    photo: '/images/life-stages/teenagers.jpg',
     points: ['Emotional Wellbeing', 'Confidence and Self-Understanding', 'Personal and Social Relationships', 'Personal Growth and Independence'],
     detail:
       'The teenage years bring changes in emotions, relationships, self-understanding, and everyday life. At NeuroCogno, we provide a supportive, non-judgmental space where teenagers can express themselves, understand their experiences, and develop skills to navigate challenges with greater confidence.\n\nOur approach is tailored to each teenager\'s individual needs, helping them build emotional awareness, strengthen relationships, and develop a healthier understanding of themselves.',
@@ -1052,6 +1054,7 @@ const helpCards = [
     title: 'Adults',
     Icon: User,
     avatar: 'adult',
+    photo: '/images/life-stages/adults.jpg',
     points: ['Stress and Emotional Wellbeing', 'Self-Understanding and Emotional Clarity', 'Relationships and Communication', 'Personal and Professional Wellbeing'],
     detail:
       "Life can bring challenges that affect our emotions, relationships, work, and overall well-being. At NeuroCogno, we provide a supportive and non-judgmental space where adults can talk openly, understand their experiences, and explore ways to manage life's challenges.\n\nOur approach is tailored to each person's needs, helping them develop greater self-awareness, navigate difficult situations, and work towards meaningful, lasting changes.",
@@ -1066,6 +1069,7 @@ const helpCards = [
     title: 'Seniors',
     Icon: Leaf,
     avatar: 'senior',
+    photo: '/images/life-stages/seniors.jpg',
     points: ['Emotional Wellbeing and Social Connection', 'Adjusting to Life Changes', 'Grief and Loss Support', 'Coping with Emotional Challenges'],
     detail:
       "Later stages of life can bring changes in relationships, routines, independence, and emotional well-being. At NeuroCogno, we offer a respectful and supportive space where older adults can share their experiences, navigate life changes, and receive psychological support tailored to their individual needs.\n\nOur approach values each person's life experiences, dignity, and independence while helping them manage emotional challenges and maintain meaningful connections.",
@@ -1080,6 +1084,7 @@ const helpCards = [
     title: 'Love & Relationships',
     Icon: HeartPulse,
     avatar: 'relationship',
+    photo: '/images/life-stages/relationships.jpg',
     points: ['Healthy Communication', 'Trust and Emotional Connection', 'Understanding and Managing Conflict', 'Boundaries and Mutual Respect'],
     detail:
       'Relationships can bring joy and connection, but they can also involve misunderstandings, trust concerns, communication difficulties, and emotional challenges. At NeuroCogno, we provide a supportive space to explore relationship concerns, understand recurring patterns, and develop healthier ways of connecting with others.\n\nOur approach focuses on helping individuals and couples build mutual understanding, communicate openly, establish healthy boundaries, and work towards more fulfilling relationships.',
@@ -1147,10 +1152,14 @@ function WhoWeHelp() {
         <p>Five focus areas, each with a specific kind of care.</p>
       </div>
       <div className="helpGrid">
-        {helpCards.map(({ title, Icon, avatar, points }, index) => (
+        {helpCards.map(({ title, Icon, avatar, photo, points }, index) => (
           <article className={`helpCard tone${index + 1}`} key={title}>
             <div className={`lifeAvatar lifeAvatar--${avatar}`}>
-              <Icon size={42} />
+              {photo ? (
+                <img src={photo} alt={`${title} - NeuroCogno support`} loading="lazy" decoding="async" />
+              ) : (
+                <Icon size={42} />
+              )}
             </div>
             <h3>{title}</h3>
             <ul>

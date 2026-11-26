@@ -14885,6 +14885,25 @@ html[data-theme="dark"] .founderProfileCard:first-child {
   background-image: url("/icons/neurocogno-couple.svg");
 }
 
+/* Real life-stage photos: fill the circular avatar, sitting above the
+   decorative ::before icon background so existing markup/CSS keeps working
+   even where a photo isn't supplied. */
+.lifeAvatar:has(img)::before {
+  display: none !important;
+}
+
+.lifeAvatar img {
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 1;
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 50% !important;
+  object-fit: cover !important;
+  object-position: center top !important;
+  display: block !important;
+}
+
 #who .helpCard h3 {
   font-size: clamp(1.34rem, 1.8vw, 1.55rem) !important;
   overflow-wrap: normal !important;
