@@ -1686,17 +1686,25 @@ const workshopUpdateItems = [
 const founderProfiles = [
   {
     name: 'Ritanjali Singh',
-    designation: 'Founder & CEO, NeuroCogno',
+    designation: 'CEO, NeuroCogno',
     credentials: 'MA in Clinical Psychology – Amity University  ·  BA in Clinical Psychology – Amity University',
     image: '/images/team/neurocogno-founder-portrait.png',
-    alt: 'Ritanjali Singh, Founder and CEO of NeuroCogno',
+    alt: 'Ritanjali Singh, CEO of NeuroCogno',
     bio:
       'NeuroCogno started with a simple thought: we wanted to create a space where no individual is defined or labelled solely by their diagnosis.\n\nEvery person has a story, and that story matters to us. We believe that understanding someone goes beyond diagnostic criteria. It involves understanding their experiences, emotions, challenges, strengths, and the circumstances that shape their lives. A diagnosis may offer an explanation, but it does not define the entirety of a person. Every individual is different, and their experiences deserve to be understood with patience and compassion.\n\nAnother important reason behind starting NeuroCogno was the recognition that therapists and mental health professionals are the backbone of this field. Yet, many professionals, particularly those beginning their careers, find it challenging to access the right opportunities, guidance, and professional support. I wanted to create a space where both experienced professionals and fresh graduates could feel valued, respected, and supported in their journey.\n\nI also wanted to build a space rooted in compassionate mental healthcare, where children, teenagers, adults, couples, and families feel safe, heard, guided, and respected. A space where people can openly share their experiences without fear of judgment and receive support that recognises their individual needs.\n\nAt NeuroCogno, we believe that compassion should extend to everyone involved in mental healthcare, including the professionals who provide it. We want our therapists to feel heard, valued, and respected, just as much as the individuals and families who seek our support.\n\nBeyond providing psychological and therapeutic services, we hope to contribute to greater awareness and understanding of mental health. We want to encourage conversations, challenge misconceptions, reduce stigma, and remind people that mental well-being deserves the same attention and respect as physical health.\n\nAt NeuroCogno, we believe that every mind matters, every story deserves to be heard, and everyone deserves to be understood.\n\nThis is the thought with which NeuroCogno began, and it is the belief we hope to carry forward.'
   },
   {
+    name: 'Rita Singh',
+    designation: 'Founder, NeuroCogno',
+    image: '/images/team/neurocogno-cofounder-portrait.png',
+    alt: 'Rita Singh, Founder of NeuroCogno',
+    bio:
+      'Support designed around the person, not the problem label.\n\nWe believe every individual deserves to be understood beyond their diagnosis, challenges, or circumstances. Through personalised psychological and developmental support, we help individuals and families find an approach that respects their unique needs, strengths, and experiences.\n\nOne thought I want you to remember: NeuroCogno should not just tell people that you see the person beyond the diagnosis. Your entire website, services, and approach should demonstrate that philosophy. That\'s how a tagline becomes a meaningful brand identity.'
+  },
+  {
     name: 'Arjit Singh',
     designation: 'Co-Founder & COO, NeuroCogno',
-    image: '/images/team/neurocogno-cofounder-portrait.png',
+    image: '/images/team/neurocogno-team-portrait.png',
     alt: 'Arjit Singh, Co-Founder and COO of NeuroCogno',
     bio:
       'Being part of NeuroCogno is deeply meaningful to me because I believe that good mental healthcare begins with understanding people. As COO, I hope to build an organisation where individuals and families feel supported, professionals feel valued, and every effort is guided by empathy, care, and a genuine commitment to making a difference.'
