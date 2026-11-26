@@ -2007,6 +2007,9 @@ function FaqAccordion({ items }) {
 }
 function FounderProfilesModal({ onClose }) {
   const [index, setIndex] = useState(0);
+  const [expanded, setExpanded] = useState(false);
+  const [canExpand, setCanExpand] = useState(false);
+  const bioRef = useRef(null);
   const total = founderProfiles.length;
   const profile = founderProfiles[index];
 
@@ -2022,6 +2025,20 @@ function FounderProfilesModal({ onClose }) {
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
   }, [total]);
+
+  useEffect(() => {
+    setExpanded(false);
+  }, [index]);
+
+  useEffect(() => {
+    const el = bioRef.current;
+    if (!el) return;
+    if (expanded) {
+      setCanExpand(true);
+      return;
+    }
+    setCanExpand(el.scrollHeight > el.clientHeight + 2);
+  }, [index, expanded, profile.bio]);
 
   return createPortal(
     <div className="founderModalOverlay" role="dialog" aria-modal="true" aria-label="NeuroCogno founders and partners">
@@ -2041,9 +2058,20 @@ function FounderProfilesModal({ onClose }) {
             <span>{profile.designation}</span>
             <h3>{profile.name}</h3>
             {profile.credentials && <p className="founderModalCredentials">{profile.credentials}</p>}
-            {profile.bio.split('\n\n').map((paragraph) => (
-              <p key={paragraph}>{paragraph}</p>
-            ))}
+            <div className={`founderModalBio${expanded ? ' isExpanded' : ''}`} ref={bioRef}>
+              {profile.bio.split('\n\n').map((paragraph) => (
+                <p key={paragraph}>{paragraph}</p>
+              ))}
+            </div>
+            {canExpand && (
+              <button
+                type="button"
+                className="founderModalReadMore"
+                onClick={() => setExpanded((value) => !value)}
+              >
+                {expanded ? 'Read less' : 'Read more'}
+              </button>
+            )}
           </div>
         </div>
         <div className="founderModalNav">
