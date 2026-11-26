@@ -18217,11 +18217,7 @@ html[data-theme="dark"] .founderModalCredentials {
 /* --- Services page: offer grid only, "How it works" lives on the home page --- */
 #services.servicesBand {
   grid-template-columns: 1fr !important;
-}
-
-#services .servicesIllustrationPanel {
-  max-width: min(900px, 100%);
-  margin: 0 auto;
+  justify-items: center !important;
 }
 
 /* --- Centralize "Issues We Assist" to match the rest of the home page --- */
