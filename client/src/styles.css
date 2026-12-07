@@ -6809,6 +6809,25 @@ html[data-theme="dark"] .contentEditorGuide p {
   transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
 }
 
+.compactContentCards .contentCardExpand {
+  display: grid;
+  gap: 9px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.compactContentCards .contentCardExpand:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 8px;
+}
+
 .compactContentCards article:hover,
 .compactContentCards article:focus-visible {
   transform: translateY(-2px);
@@ -10503,6 +10522,43 @@ html[data-theme="dark"] .adminPagination button {
   color: #d8e0df !important;
 }
 
+.leadPageControls {
+  justify-content: flex-end;
+  margin: 16px 0 28px;
+}
+
+.contentFilters {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.contentFilters label {
+  display: grid;
+  gap: 5px;
+  min-width: min(100%, 220px);
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.contentFilters input,
+.contentFilters select {
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+}
+
+.contentFilters span { color: var(--muted); }
+
+@media (max-width: 600px) {
+  .leadPageControls { justify-content: center; }
+}
+
 html[data-theme="dark"] .severityPill {
   background: rgba(159,191,208,0.14) !important;
   color: #d8e0df !important;
@@ -12371,6 +12427,11 @@ html[data-theme="dark"] .siteHeader .navLinks button[aria-current="page"] {
   color: #a9e0ff !important;
 }
 
+html[data-theme="dark"] .siteHeader .navLinks button.active,
+html[data-theme="dark"] .siteHeader .navLinks button[aria-current="page"] {
+  background: rgba(169, 224, 255, 0.16) !important;
+}
+
 html[data-theme="dark"] .siteHeader .navLinks button.active::after,
 html[data-theme="dark"] .siteHeader .navLinks button[aria-current="page"]::after {
   background: linear-gradient(90deg, #a9e0ff, #c5efd8) !important;
@@ -13449,6 +13510,10 @@ body {
 #who .helpCard button {
   margin-top: auto !important;
   color: #315f7f !important;
+}
+
+html[data-theme="dark"] #who .helpCard button {
+  color: #d2dc83 !important;
 }
 
 .servicesBand.section {
@@ -14618,8 +14683,16 @@ html[data-theme="dark"] .crisisSupportHomeGrid article {
   box-shadow: 0 18px 42px rgba(0, 0, 0, 0.26) !important;
 }
 
-html[data-theme="dark"] .crisisSupportHomeGrid span {
+html[data-theme="dark"] .crisisSupportHomeGrid span:not(.crisisCallButton span) {
   color: #f0a7bb !important;
+}
+
+html[data-theme="dark"] .crisisSupportHomeGrid .crisisCallButton span {
+  color: #fff !important;
+}
+
+html[data-theme="dark"] .nbh-help-section .crisisSupportHomeGrid article:nth-child(3) .crisisCallButton span {
+  color: var(--nbh-blue-hover) !important;
 }
 
 @media (max-width: 1080px) {
@@ -15973,6 +16046,10 @@ html[data-theme="dark"] .nbh-help-section .crisisSupportHomeGrid article:nth-chi
   background: transparent;
 }
 
+html[data-theme="dark"] .bookingSection .bookingSelfCheck button {
+  color: #8fc7ea !important;
+}
+
 @media (max-width: 1000px) {
   .bookingSection .bookingCard,
   .nbh-help-section .crisisSupportHomeGrid {
@@ -16235,6 +16312,47 @@ html[data-theme="dark"] .nbh-help-section .crisisSupportHomeGrid article:nth-chi
 #help .c:nth-child(3) .btn {
   background: transparent !important;
   color: #3e6a8b !important;
+}
+
+html[data-theme="dark"] #help .c {
+  background: #172033 !important;
+  border-color: rgba(229, 178, 193, 0.28) !important;
+}
+
+html[data-theme="dark"] #help .c:first-child {
+  background: rgba(248, 230, 234, 0.13) !important;
+  border-color: rgba(236, 199, 209, 0.34) !important;
+}
+
+html[data-theme="dark"] #help .label {
+  color: #f0a7bb !important;
+}
+
+html[data-theme="dark"] #help .num,
+html[data-theme="dark"] #help .c p {
+  color: #f7efe8 !important;
+}
+
+html[data-theme="dark"] #help .c p {
+  color: #c5d0dc !important;
+}
+
+html[data-theme="dark"] #help .ico {
+  background: rgba(240, 167, 187, 0.16) !important;
+  color: #f0a7bb !important;
+}
+
+html[data-theme="dark"] #help .c:first-child .ico {
+  background: rgba(23, 32, 51, 0.6) !important;
+}
+
+html[data-theme="dark"] #help .c:nth-child(3) .ico {
+  background: rgba(169, 224, 255, 0.14) !important;
+  color: #a9e0ff !important;
+}
+
+html[data-theme="dark"] #help .c:nth-child(3) .btn {
+  color: #a9e0ff !important;
 }
 
 #help .c .btn svg {
@@ -18266,6 +18384,31 @@ html[data-theme="dark"] .founderModalCredentials {
 }
 
 /* --- Standalone "How it works" section on the home page --- */
+.careersPage.section {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(260px, 0.8fr);
+  align-items: center;
+  gap: clamp(32px, 6vw, 88px);
+  max-width: 1200px;
+  min-height: min(680px, 80vh);
+  margin: 0 auto;
+  padding: clamp(48px, 8vw, 104px) 28px;
+}
+
+.careersPageCopy { max-width: 650px; }
+.careersPageCopy h1 { margin: 10px 0 24px; font-family: var(--font-display); font-size: 3.5rem; line-height: 1.12; }
+.careersPageCopy > p:not(.eyebrow) { max-width: 620px; line-height: 1.7; }
+.careersPageCopy .primaryButton { margin-top: 20px; text-decoration: none; }
+.careersPageEmail { margin-top: 18px; }
+.careersPageEmail a { text-decoration: underline; text-underline-offset: 3px; }
+.careersPageImage { display: block; width: 100%; aspect-ratio: 4 / 5; max-height: 490px; object-fit: cover; object-position: center 24%; border-radius: 8px; }
+
+@media (max-width: 760px) {
+  .careersPage.section { grid-template-columns: 1fr; min-height: 0; gap: 32px; padding: 48px 22px 64px; }
+  .careersPageCopy h1 { font-size: 2.3rem; }
+  .careersPageImage { max-height: 340px; }
+}
+
 .howItWorksStandalone.servicesBand {
   grid-template-columns: 1fr !important;
 }
@@ -18279,6 +18422,77 @@ html[data-theme="dark"] .founderModalCredentials {
 #services.servicesBand {
   grid-template-columns: 1fr !important;
   justify-items: center !important;
+}
+
+/* Services overview rows replace the former four-card offer section. */
+.servicesDoc .serviceDocListHeading {
+  margin: 48px 0 18px;
+  color: #24364b;
+  font-family: var(--font-display);
+  font-size: 1.65rem;
+  line-height: 1.2;
+}
+
+.servicesDoc .serviceDocList {
+  gap: 12px !important;
+  margin-top: 0;
+}
+
+.servicesDoc .serviceDocList article {
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 2.2fr) minmax(0, 1.1fr);
+  align-items: start;
+  gap: clamp(20px, 3vw, 44px);
+  padding: clamp(20px, 2.2vw, 28px) !important;
+  border-radius: 8px !important;
+  backdrop-filter: none !important;
+}
+
+.servicesDoc .serviceDocList h2 {
+  font-size: 1.3rem;
+  line-height: 1.25;
+}
+
+.servicesDoc .serviceDocList p,
+.servicesDoc .serviceDocList li {
+  font-size: 0.95rem;
+  line-height: 1.55;
+}
+
+.servicesDoc .serviceDocList ul {
+  gap: 8px;
+  padding-left: 18px;
+}
+
+html[data-theme="dark"] .servicesDoc .serviceDocListHeading,
+html[data-theme="dark"] .servicesDoc .serviceDocList h2,
+html[data-theme="dark"] .servicesDoc .serviceDocList li {
+  color: #f3f7fb !important;
+}
+
+html[data-theme="dark"] .servicesDoc .serviceDocList p {
+  color: #c4d4df !important;
+}
+
+html[data-theme="dark"] .servicesDoc .serviceDocList article {
+  background: #263543 !important;
+  border-color: #506475 !important;
+}
+
+@media (max-width: 1100px) {
+  .servicesDoc .serviceDocList article {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  }
+  .servicesDoc .serviceDocList h2 { grid-column: 1 / -1; }
+}
+
+@media (max-width: 700px) {
+  .servicesDoc .serviceDocList article {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 14px;
+    padding: 20px !important;
+  }
+  .servicesDoc .serviceDocList h2 { grid-column: auto; font-size: 1.2rem; }
+  .servicesDoc .serviceDocListHeading { margin-top: 36px; font-size: 1.45rem; }
 }
 
 /* --- Centralize "Issues We Assist" to match the rest of the home page --- */
@@ -18504,6 +18718,121 @@ html[data-theme="dark"] .founderModalImage::after {
   cursor: pointer;
 }
 
+/* Careers: a focused portrait frame preserves the founder's face and suits every viewport. */
+.careersPage.section {
+  min-height: 0;
+  grid-template-columns: minmax(0, 1.15fr) minmax(320px, .85fr);
+  max-width: 1240px;
+  gap: clamp(38px, 6vw, 86px);
+  padding-block: clamp(54px, 6vw, 88px);
+}
+.careersPortraitFrame {
+  position: relative;
+  width: min(100%, 400px);
+  aspect-ratio: 4 / 5;
+  justify-self: center;
+  padding: 10px;
+  background: linear-gradient(145deg, #fffdfa, #e6ece9);
+  border: 1px solid #d8e1df;
+  border-radius: 20px;
+  box-shadow: 0 22px 46px rgba(35, 52, 60, .12);
+}
+.careersPortraitMedia {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #777575;
+}
+.careersPortraitFrame .careersPageImage {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  aspect-ratio: auto;
+  object-fit: cover;
+  object-position: center;
+  border-radius: 0;
+  transform: none;
+}
+.careerOpenings.section { width: min(1120px, 100%); margin: 0 auto; padding: 32px 28px 88px; }
+.careerOpenings > h2 { font-family: var(--font-display); font-size: clamp(1.8rem, 3vw, 2.5rem); margin: 8px 0; }
+.careerOpenings > p { line-height: 1.55; }
+.careerJobList { display: grid; gap: 18px; margin-top: 28px; }
+.careerJob, .careerApplication, .careerAdminJob, .careerAdminApplication {
+  background: #fff;
+  border: 1px solid #ccdbe0;
+  border-radius: 14px;
+  box-shadow: 0 8px 26px rgba(21, 47, 65, .06);
+}
+.careerJob { display: flex; align-items: center; justify-content: space-between; gap: 32px; padding: clamp(22px, 3vw, 34px); }
+.careerJob > div { min-width: 0; }
+.careerJob h3 { font-family: var(--font-display); font-size: 1.5rem; margin: 9px 0 15px; }
+.careerJob p { margin: 8px 0; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
+.careerJob .primaryButton { flex: 0 0 auto; }
+.careerJobType { display: inline-block; padding: 5px 11px; border-radius: 999px; color: #234b60; background: #e1f0f4; font-size: .86rem; font-weight: 750; }
+.careerApplication { margin-top: 26px; padding: clamp(20px, 3vw, 32px); scroll-margin-top: 110px; }
+.careerApplicationTitle { display: flex; align-items: start; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
+.careerApplicationTitle h3, .careerApplicationTitle h2 { font-family: var(--font-display); font-size: 1.5rem; margin: 6px 0; }
+.careerFormGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 22px; margin-bottom: 24px; }
+.careerFormGrid label, .careerAdminActions label { display: grid; gap: 7px; font-weight: 700; }
+.careerFormGrid input:not([type="checkbox"]), .careerFormGrid textarea, .careerAdminActions select {
+  width: 100%; min-width: 0; padding: 11px 13px; border: 1px solid #9db5c1; border-radius: 8px;
+  color: #183149; background: #fff;
+}
+.careerFormGrid input[type="file"] { cursor: pointer; }
+.careerFormGrid textarea { resize: vertical; }
+.careerFormGrid .careerWide { grid-column: 1 / -1; }
+.careerFormGrid .careerCheck { display: flex; align-items: center; gap: 10px; }
+.careerStatus { margin-top: 20px; font-weight: 700; }
+.careerLoadError { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 18px; }
+.careerLoadError .careerStatus { margin: 0; }
+.careerAdminTop, .careerAdminJob, .careerAdminApplication { display: flex; align-items: start; justify-content: space-between; gap: 20px; }
+.careerAdminTop { margin-bottom: 24px; }
+.careerAdminPanel > h2 { font-family: var(--font-display); margin: 30px 0 14px; }
+.careerAdminJobs, .careerAdminApplications { display: grid; gap: 12px; }
+.careerAdminJob, .careerAdminApplication { padding: 18px; }
+.careerAdminJob > div:first-child, .careerAdminApplication > div:first-child { display: grid; gap: 5px; min-width: 0; overflow-wrap: anywhere; }
+.careerAdminApplication p { white-space: pre-line; max-width: 68ch; }
+.careerAdminActions { display: flex; flex-wrap: wrap; align-items: end; gap: 9px; }
+.careerAdminActions label { min-width: 130px; }
+.careerAdminApplication a { text-decoration: underline; text-underline-offset: 2px; }
+html[data-theme="dark"] .careersPortraitFrame {
+  background: linear-gradient(145deg, #344954, #1d3540);
+  border-color: #5c727a;
+  box-shadow: 0 22px 46px rgba(0, 0, 0, .28);
+}
+html[data-theme="dark"] .careerJob,
+html[data-theme="dark"] .careerApplication,
+html[data-theme="dark"] .careerAdminJob,
+html[data-theme="dark"] .careerAdminApplication { background: #213446; border-color: #526a7b; color: #f1f7fb; }
+html[data-theme="dark"] .careerJob h3,
+html[data-theme="dark"] .careerJob p,
+html[data-theme="dark"] .careerApplication h3,
+html[data-theme="dark"] .careerApplication h2,
+html[data-theme="dark"] .careerAdminPanel h2,
+html[data-theme="dark"] .careerAdminJob,
+html[data-theme="dark"] .careerAdminApplication { color: #f1f7fb !important; }
+html[data-theme="dark"] .careerJobType { background: #284e62; color: #e6f8ff; }
+html[data-theme="dark"] .careerFormGrid input:not([type="checkbox"]),
+html[data-theme="dark"] .careerFormGrid textarea,
+html[data-theme="dark"] .careerAdminActions select { background: #172b3d; color: #f1f7fb; border-color: #7690a0; }
+html[data-theme="dark"] .careerAdminApplication a { color: #bce4f5; }
+@media (max-width: 760px) {
+  .careersPage.section { grid-template-columns: 1fr; gap: 30px; padding-block: 46px 58px; }
+  .careersPortraitFrame { width: min(100% - 18px, 360px); aspect-ratio: 4 / 5; }
+  .careerOpenings.section { padding: 24px 18px 64px; }
+  .careerJob, .careerAdminJob, .careerAdminApplication, .careerAdminTop { flex-direction: column; align-items: stretch; }
+  .careerJob .primaryButton { align-self: start; }
+}
+@media (max-width: 540px) {
+  .servicesDocHero h1 { font-size: clamp(2.1rem, 9vw, 2.5rem) !important; overflow-wrap: normal; word-break: normal; }
+  .careerFormGrid { grid-template-columns: 1fr; }
+  .careerFormGrid .careerWide { grid-column: auto; }
+  .careerAdminActions { width: 100%; }
+  .careerAdminActions .outlineButton { flex: 1; }
+}
+
 html[data-theme="dark"] .founderModalReadMore {
   color: #bfe3ee;
 }
@@ -18517,3 +18846,400 @@ html[data-theme="dark"] .founderModalReadMore {
     justify-self: center;
   }
 }
+
+/* Footer brand: keep the mark and wordmark together despite generic footer button styles. */
+.footer.section .footerBrand .logoButton {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 14px !important;
+  width: auto !important;
+  max-width: 100% !important;
+  min-height: 76px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  text-align: left !important;
+}
+.footer.section .footerBrand .logoMark,
+html[data-theme="dark"] .footer.section .footerBrand .logoMark {
+  flex: 0 0 76px !important;
+  width: 76px !important;
+  height: 76px !important;
+  overflow: hidden !important;
+  border: 1px solid #d5cab8 !important;
+  border-radius: 50% !important;
+  background: #fbf6ed !important;
+  box-shadow: none !important;
+}
+.footer.section .footerBrand .logoMark img {
+  width: 100% !important;
+  height: 100% !important;
+  padding: 5px !important;
+  object-fit: contain !important;
+}
+.footer.section .footerBrand .logoButton > span:last-child { display: block !important; min-width: 0; }
+.footer.section .footerBrand .logoButton strong {
+  display: block !important;
+  margin: 0 !important;
+  color: #17243a !important;
+  font-size: clamp(1.3rem, 2vw, 1.55rem) !important;
+  line-height: 1.12 !important;
+  white-space: nowrap;
+}
+.footer.section .footerBrand .logoButton strong span { color: #477f9d !important; }
+.footer.section .footerBrand .logoButton small {
+  display: block !important;
+  margin-top: 5px !important;
+  color: #506478 !important;
+  font-size: .76rem !important;
+  line-height: 1.35 !important;
+  white-space: normal;
+}
+.footer.section .footerBrand > p {
+  max-width: 38ch !important;
+  margin-top: 20px !important;
+  line-height: 1.6 !important;
+}
+html[data-theme="dark"] .footer.section .footerBrand .logoButton strong { color: #f2f7f9 !important; }
+html[data-theme="dark"] .footer.section .footerBrand .logoButton strong span { color: #a8d5ee !important; }
+html[data-theme="dark"] .footer.section .footerBrand .logoButton small { color: #c8d8e2 !important; }
+@media (max-width: 460px) {
+  .footer.section .footerBrand .logoButton { gap: 12px !important; }
+  .footer.section .footerBrand .logoMark,
+  html[data-theme="dark"] .footer.section .footerBrand .logoMark {
+    flex-basis: 68px !important;
+    width: 68px !important;
+    height: 68px !important;
+  }
+  .footer.section .footerBrand .logoButton strong { font-size: 1.3rem !important; }
+  .footer.section .footerBrand .logoButton small { font-size: .69rem !important; }
+}
+
+/* Night mode: the logo artwork is transparent, so keep its surrounding surfaces clear. */
+html[data-theme="dark"] .logoButton,
+html[data-theme="dark"] .siteHeader .logoButton,
+html[data-theme="dark"] .footer.section .footerBrand .logoButton {
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+html[data-theme="dark"] .logoMark,
+html[data-theme="dark"] .siteHeader .logoMark,
+html[data-theme="dark"] .footer.section .footerBrand .logoMark {
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+html[data-theme="dark"] .logoMark img,
+html[data-theme="dark"] .siteHeader .logoMark img,
+html[data-theme="dark"] .footer.section .footerBrand .logoMark img {
+  background: transparent !important;
+  filter: brightness(1.8) contrast(1.08);
+}
+
+/* Services: four care options with their detailed guides. */
+.servicesDoc .serviceVisualSlides { margin: clamp(34px, 5vw, 60px) 0 20px; min-width: 0; }
+.servicesDoc .serviceVisualHeader { display: flex; justify-content: space-between; align-items: end; gap: 20px; margin-bottom: 18px; }
+.servicesDoc .serviceVisualHeader h2 { margin: 4px 0 7px; font-family: var(--font-display); font-size: clamp(1.5rem, 2.5vw, 2rem); color: #24364b; }
+.servicesDoc .serviceVisualHeader p:last-child { margin: 0; color: #506478; line-height: 1.5; }
+.servicesDoc .serviceVisualTrack {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  padding: 2px 2px 14px;
+}
+.servicesDoc .serviceVisualSlide {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  text-align: left;
+  color: #24364b;
+  background: #fff;
+  border: 1px solid #d7dfe2;
+  border-radius: 12px;
+  box-shadow: 0 7px 20px rgba(25, 49, 65, .08);
+  cursor: pointer;
+}
+.servicesDoc .serviceVisualSlide:focus-visible { outline: 3px solid #367f9e; outline-offset: 2px; }
+.servicesDoc .serviceVisualImage { display: grid; place-items: center; width: 100%; aspect-ratio: 16 / 10; background: #f6f4ef; overflow: hidden; }
+.servicesDoc .serviceVisualImage img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.servicesDoc .serviceVisualText { display: grid; gap: 7px; padding: 16px 18px 20px; }
+.servicesDoc .serviceVisualText strong { font-family: var(--font-display); font-size: 1.2rem; line-height: 1.25; }
+.servicesDoc .serviceVisualText small { font-size: .9rem; line-height: 1.5; color: #506478; }
+html[data-theme="dark"] .servicesDoc .serviceVisualHeader h2,
+html[data-theme="dark"] .servicesDoc .serviceVisualText strong { color: #f3f7fb !important; }
+html[data-theme="dark"] .servicesDoc .serviceVisualHeader p:last-child,
+html[data-theme="dark"] .servicesDoc .serviceVisualText small { color: #c4d4df !important; }
+html[data-theme="dark"] .servicesDoc .serviceVisualSlide { background: #243746 !important; border-color: #506475 !important; color: #f3f7fb !important; }
+html[data-theme="dark"] .servicesDoc .serviceVisualImage { background: #f3f0e9; }
+@media (max-width: 900px) {
+  .servicesDoc .serviceVisualTrack { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .servicesDoc .serviceVisualText { padding: 14px 16px 18px; }
+}
+@media (max-width: 540px) {
+  .servicesDoc .serviceVisualTrack { grid-template-columns: 1fr; }
+}
+
+/* Today's wellbeing tip: solid, readable surfaces in both themes. */
+.dailyInsightChip {
+  background: #fffaf5 !important;
+  border-color: #bcced8 !important;
+  color: #23465f !important;
+}
+.dailyInsightChip:focus-visible,
+.insightClose:focus-visible {
+  outline: 3px solid #327aa2 !important;
+  outline-offset: 3px;
+}
+.insightOverlay {
+  padding: 20px !important;
+  overflow-y: auto;
+  background: rgba(15, 34, 50, .6) !important;
+  backdrop-filter: blur(8px) !important;
+}
+.insightCloud {
+  width: min(520px, 100%) !important;
+  max-height: calc(100dvh - 40px) !important;
+  padding: clamp(26px, 4vw, 40px) !important;
+  overflow-y: auto !important;
+  border: 1px solid #d5e0e6 !important;
+  border-radius: 26px !important;
+  background: #fffaf6 !important;
+  box-shadow: 0 28px 80px rgba(8, 28, 45, .28) !important;
+  color: #203247 !important;
+  text-align: left;
+  overscroll-behavior: contain;
+}
+.insightCloud::before { content: none !important; }
+.insightHeading {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 52px;
+  padding-right: 48px;
+  margin-bottom: 22px;
+}
+.insightCloud .insightIcon {
+  display: grid;
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border-radius: 16px;
+  background: #e4f0f2;
+  color: #23617d;
+}
+.insightCloud .insightEyebrow,
+.insightCloud .insightKicker {
+  margin: 0;
+  line-height: 1.35;
+}
+.insightCloud .insightEyebrow {
+  color: #923d5d;
+  font-size: .78rem;
+  font-weight: 800;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.insightCloud .insightKicker {
+  margin-top: 3px;
+  color: #536675;
+  font-size: .91rem;
+  font-weight: 600;
+}
+.insightCloud h2 {
+  max-width: 12ch;
+  margin: 0 0 16px;
+  color: #203247 !important;
+  font-size: clamp(2rem, 4vw, 2.8rem);
+  line-height: 1.12;
+  text-wrap: balance;
+}
+.insightCloud .insightBody {
+  margin: 0;
+  color: #405365;
+  font-size: clamp(.98rem, 1.5vw, 1.05rem);
+  font-weight: 400;
+  line-height: 1.65;
+}
+.insightAction {
+  margin-top: 26px;
+  padding: 17px 20px;
+  border: 1px solid #c9dce1;
+  border-left: 4px solid #46829a;
+  border-radius: 14px;
+  background: #eaf3f4;
+}
+.insightCloud .insightActionLabel {
+  display: block;
+  color: #2d5d73;
+  font-size: .75rem;
+  font-weight: 800;
+  letter-spacing: .08em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+.insightCloud .insightAction p {
+  margin: 7px 0 0;
+  color: #213b4e;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.insightClose {
+  top: 22px !important;
+  right: 22px !important;
+  width: 44px !important;
+  height: 44px !important;
+  border-color: #bed1db !important;
+  background: #fff !important;
+  color: #23465f !important;
+  box-shadow: none !important;
+}
+.insightClose:hover { background: #eaf3f4 !important; }
+
+html[data-theme="dark"] .dailyInsightChip {
+  background: #244354 !important;
+  border-color: #6a93a8 !important;
+  color: #f4f8fb !important;
+}
+html[data-theme="dark"] .insightOverlay {
+  background: rgba(4, 13, 24, .76) !important;
+}
+html[data-theme="dark"] .insightCloud {
+  background: #172b3b !important;
+  border-color: #547084 !important;
+  color: #f8f4ee !important;
+  box-shadow: 0 28px 80px rgba(0, 4, 12, .5) !important;
+}
+html[data-theme="dark"] .insightCloud .insightIcon {
+  background: #284b5f;
+  color: #b9e4f1;
+}
+html[data-theme="dark"] .insightCloud .insightEyebrow { color: #f4bbcc !important; }
+html[data-theme="dark"] .insightCloud .insightKicker { color: #c8d7e2 !important; }
+html[data-theme="dark"] .insightCloud h2 { color: #fff8f0 !important; }
+html[data-theme="dark"] .insightCloud .insightBody { color: #dce8ef !important; }
+html[data-theme="dark"] .insightAction {
+  background: #244353;
+  border-color: #567c8c;
+  border-left-color: #9bd6e6;
+}
+html[data-theme="dark"] .insightCloud .insightActionLabel { color: #b7e3ed; }
+html[data-theme="dark"] .insightCloud .insightAction p { color: #f4f8fb !important; }
+html[data-theme="dark"] .insightClose {
+  background: #284858 !important;
+  border-color: #7195a7 !important;
+  color: #f4f8fb !important;
+}
+html[data-theme="dark"] .insightClose:hover { background: #355c6d !important; }
+html[data-theme="dark"] .dailyInsightChip:focus-visible,
+html[data-theme="dark"] .insightClose:focus-visible { outline-color: #b7e3ed !important; }
+
+@media (max-width: 600px) {
+  .insightOverlay {
+    padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)) !important;
+    backdrop-filter: none !important;
+  }
+  .insightCloud {
+    width: 100% !important;
+    max-height: calc(100dvh - 24px) !important;
+    padding: 24px !important;
+    border-radius: 22px !important;
+  }
+  .insightHeading { gap: 11px; padding-right: 44px; margin-bottom: 18px; }
+  .insightCloud .insightIcon { flex-basis: 42px; width: 42px; height: 42px; border-radius: 14px; }
+  .insightCloud h2 { font-size: clamp(1.9rem, 9vw, 2.35rem); }
+  .insightAction { margin-top: 22px; padding: 15px 16px; }
+  .insightClose { top: 16px !important; right: 16px !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .insightCloud { animation: none !important; }
+  .dailyInsightChip::before { animation: none !important; }
+}
+
+/* The admin sidebar has far less width than the public header. Keep its brand
+   compact and flat so the artwork and wordmark read as a single unit. */
+.adminSidebar > .logoButton,
+.adminSidebar > .logoButton:hover {
+  display: flex !important;
+  align-items: center !important;
+  gap: 9px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  margin: 0 0 12px !important;
+  padding: 2px 2px 14px !important;
+  border: 0 !important;
+  border-bottom: 1px solid rgba(95, 136, 162, 0.22) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #24364b !important;
+}
+
+.adminSidebar > .logoButton:focus-visible {
+  outline: 2px solid #5f91ad !important;
+  outline-offset: 3px;
+}
+
+.adminSidebar .logoMark,
+html[data-theme="dark"] .adminSidebar .logoMark {
+  flex: 0 0 56px !important;
+  width: 56px !important;
+  height: 56px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.adminSidebar .logoMark img,
+html[data-theme="dark"] .adminSidebar .logoMark img {
+  width: 100% !important;
+  height: 100% !important;
+  padding: 0 !important;
+  background: transparent !important;
+  filter: none !important;
+}
+
+.adminSidebar > .logoButton > span:last-child {
+  display: block !important;
+  min-width: 0 !important;
+}
+
+.adminSidebar .logoButton strong {
+  font-size: 1.13rem !important;
+  line-height: 1.12 !important;
+  white-space: nowrap;
+}
+
+.adminSidebar .logoButton strong span { font-size: inherit !important; }
+
+.adminSidebar .logoButton small {
+  margin-top: 4px !important;
+  color: #526678 !important;
+  font-size: 0.72rem !important;
+  line-height: 1.25 !important;
+  white-space: nowrap;
+}
+
+html[data-theme="dark"] .adminSidebar > .logoButton,
+html[data-theme="dark"] .adminSidebar > .logoButton:hover {
+  border-bottom-color: rgba(159, 191, 208, 0.24) !important;
+  color: #f2f7f9 !important;
+}
+
+html[data-theme="dark"] .adminSidebar .logoButton strong { color: #f2f7f9 !important; }
+html[data-theme="dark"] .adminSidebar .logoButton small { color: #c3d2dc !important; }
