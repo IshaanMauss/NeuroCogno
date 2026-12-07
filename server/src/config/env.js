@@ -56,11 +56,11 @@ const envSchema = z.object({
   RAZORPAY_KEY_SECRET: z.string().optional().default(''),
   RAZORPAY_WEBHOOK_SECRET: z.string().optional().default(''),
   BOOKING_AMOUNT_INR: z.coerce.number().int().positive().default(499),
-  CEO_PHONE: z.string().default('+918976543210'),
+  CEO_PHONE: z.string().default('+918851550848'),
   BUSINESS_EMAIL: z.string().email().default('hello@neurocogno.com'),
   INFO_EMAIL: z.string().email().default('info@neurocogno.com'),
   SUPPORT_EMAIL: z.string().email().default('support@neurocogno.com'),
-  BUSINESS_ADDRESS: z.string().default('Bangalore, India'),
+  BUSINESS_ADDRESS: z.string().default('Noida, India'),
   CLOUDINARY_CLOUD_NAME: z.string().optional().default(''),
   CLOUDINARY_API_KEY: z.string().optional().default(''),
   CLOUDINARY_API_SECRET: z.string().optional().default('')

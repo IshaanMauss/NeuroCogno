@@ -7,7 +7,7 @@ const userSchema = new mongoose.Schema(
     username: { type: String, required: true, unique: true, lowercase: true, trim: true },
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     passwordHash: { type: String, required: true },
-    role: { type: String, enum: ['ceo', 'coo', 'developer'], required: true },
+    role: { type: String, enum: ['ceo', 'coo', 'developer', 'client'], required: true },
     isActive: { type: Boolean, default: true },
     lastLoginAt: Date
   },

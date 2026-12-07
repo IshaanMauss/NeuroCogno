@@ -16,8 +16,10 @@ import { requestClientMeta } from '../services/requestFingerprint.js';
 import { paymentPublicConfig } from '../services/paymentGateway.js';
 import { env } from '../config/env.js';
 import { formLimiter } from '../middleware/rateLimiter.js';
+import { publicCareerRoutes } from './careerRoutes.js';
 
 export const publicRoutes = express.Router();
+publicRoutes.use('/careers', publicCareerRoutes);
 
 
 function serializeSiteContent(item) {
@@ -29,7 +31,7 @@ publicRoutes.get(
   asyncHandler(async (req, res) => {
     const configured = await SiteContent.findOne({ key: 'global.whatsapp.help', isActive: true }).lean();
     const configuredNumber = String(configured?.value || '').replace(/\D/g, '');
-    const fallbackNumber = String(env.WHATSAPP_HELP_NUMBER || '918851550848').replace(/\D/g, '');
+    const fallbackNumber = String(env.CEO_PHONE).replace(/\D/g, '');
     const helpNumber = configuredNumber || fallbackNumber;
     const text = encodeURIComponent('Hello NeuroCogno team, I need help.');
     res.redirect(302, `https://wa.me/${helpNumber}?text=${text}`);

@@ -10,7 +10,7 @@ import mongoSanitize from 'express-mongo-sanitize';
 import hpp from 'hpp';
 import pinoHttp from 'pino-http';
 import { Server as SocketServer } from 'socket.io';
-import jwt from 'jsonwebtoken';
+import { verifyAccessToken } from './services/tokenManager.js';
 
 import { env, isProduction, allowedClientOrigins } from './config/env.js';
 import { connectDb, dbHealth } from './config/db.js';
@@ -25,6 +25,7 @@ import { devRoutes } from './routes/devRoutes.js';
 import { notFound, errorHandler, setupProcessErrorHandlers } from './middleware/errorHandler.js';
 import { User } from './models/User.js';
 import { SiteContent } from './models/SiteContent.js';
+import { seedCareerInternship } from './models/JobPosting.js';
 import { scheduleWeeklyBackup } from './services/backupSchedule.js';
 import {
   detectSuspiciousPatterns,
@@ -64,19 +65,15 @@ io.use(async (socket, next) => {
     const raw = cookies.nc_access;
     const token = raw?.startsWith('s:') ? cookieParser.signedCookie(raw, env.COOKIE_SECRET) : raw;
 
-    // Allow connection without auth for public users (they can join profile rooms with profileId)
+    // Public sockets only receive public broadcasts. A client-supplied profileId
+    // is never proof of profile ownership and must not grant a private room.
     if (!token) {
-      // Check if profileId provided for public access
-      const profileId = socket.handshake.query.profileId;
-      if (profileId) {
-        socket.profileId = profileId;
-        return next();
-      }
-      return next(new Error('Unauthorized socket'));
+      return next();
     }
 
-    const payload = jwt.verify(token, env.JWT_ACCESS_SECRET, { issuer: 'neurocogno' });
-    const user = await User.findById(payload.sub).select('-passwordHash');
+    const result = verifyAccessToken(token);
+    if (!result.valid) return next(new Error('Unauthorized socket'));
+    const user = await User.findById(result.payload.sub).select('-passwordHash');
 
     if (!user || !user.isActive) return next(new Error('Unauthorized socket'));
 
@@ -94,18 +91,9 @@ io.on('connection', (socket) => {
     logger.info({ userId: socket.user._id, role: socket.user.role }, 'Admin connected to socket');
   }
 
-  // Public users join their profile room
-  if (socket.profileId) {
-    socket.join(`profile:${socket.profileId}`);
-    logger.info({ profileId: socket.profileId }, 'User connected to profile room');
-  }
-
   socket.on('disconnect', () => {
     if (socket.user) {
       logger.info({ userId: socket.user._id }, 'Admin disconnected from socket');
-    }
-    if (socket.profileId) {
-      logger.info({ profileId: socket.profileId }, 'User disconnected from profile room');
     }
   });
 });
@@ -253,6 +241,7 @@ async function bootstrap() {
   await reconcileSiteContentIndexes();
   scheduleWeeklyBackup();
   await seedAdmins();
+  await seedCareerInternship();
 
   server.listen(env.PORT, () => {
     logger.info({ port: env.PORT, env: env.NODE_ENV }, 'NeuroCogno API listening');

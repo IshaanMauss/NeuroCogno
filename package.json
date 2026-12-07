@@ -9,7 +9,7 @@
     "server:dev": "nodemon server/src/server.js",
     "start": "node server/src/server.js",
     "build": "vite build --config client/vite.config.js",
-    "check": "node --check server/src/server.js && node --check server/src/routes/publicRoutes.js && node --check server/src/routes/adminRoutes.js && node --check server/src/routes/authRoutes.js && node --check server/src/routes/paymentRoutes.js"
+    "check": "node --check server/src/server.js && node --check server/src/routes/publicRoutes.js && node --check server/src/routes/adminRoutes.js && node --check server/src/routes/careerRoutes.js && node --check server/src/routes/authRoutes.js && node --check server/src/routes/paymentRoutes.js"
   },
   "dependencies": {
     "@vitejs/plugin-react": "^4.3.4",

@@ -233,7 +233,7 @@ export function rotateTokens(user, oldRefreshTokenId) {
 }
 
 // Cleanup expired tokens every hour
-setInterval(cleanupExpiredTokens, 60 * 60 * 1000);
+setInterval(cleanupExpiredTokens, 60 * 60 * 1000).unref();
 
 // Export for backward compatibility
 export { accessCookieName, refreshCookieName };

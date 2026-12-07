@@ -47,6 +47,7 @@ import './styles.css';
 const navItems = [
   ['/about-us', 'Home'],
   ['/services', 'Services'],
+  ['/careers', 'Careers'],
   ['/neurocogno-insight', 'Insight'],
   ['/workshops-events', 'Workshops']
 ];
@@ -101,6 +102,23 @@ const seoByRoute = {
           { '@type': 'Offer', itemOffered: { '@type': 'Service', name: 'Relationship Counselling' } },
           { '@type': 'Offer', itemOffered: { '@type': 'Service', name: 'Parent Guidance' } }
         ]
+      }
+    ]
+  },
+  about: {
+    title: 'About NeuroCogno | Our Approach, Founders & Team',
+    description:
+      'Learn about NeuroCogno\'s approach to confidential counselling and mental wellness support, our founders, and the team behind our psychological and developmental care.',
+    path: '/about-us',
+    keywords:
+      'about NeuroCogno, NeuroCogno founders, NeuroCogno team, mental wellness approach, counselling philosophy, NeuroCogno about us',
+    schema: [
+      {
+        '@context': 'https://schema.org',
+        '@type': 'AboutPage',
+        name: 'About NeuroCogno',
+        url: `${siteUrl}/about-us`,
+        description: 'Our approach to confidential counselling and mental wellness support, and the team behind it.'
       }
     ]
   },
@@ -224,6 +242,18 @@ const seoByRoute = {
         ]
       }
     ]
+  },
+  careers: {
+    title: 'Careers at NeuroCogno | Join Our Team',
+    description: 'Explore opportunities to work with NeuroCogno in mental wellness and counselling. Get in touch with our team to share your experience and interests.',
+    path: '/careers',
+    keywords: 'NeuroCogno careers, counselling careers, mental wellness jobs, psychology opportunities',
+    schema: [{
+      '@context': 'https://schema.org',
+      '@type': 'WebPage',
+      name: 'Careers at NeuroCogno',
+      url: `${siteUrl}/careers`
+    }]
   }
 };
 
@@ -289,27 +319,57 @@ function useThemeMode() {
   return [theme, () => setTheme((current) => (current === 'dark' ? 'light' : 'dark'))];
 }
 
+let adminCsrfToken = '';
+let adminRefreshPromise = null;
+
+async function adminFetch(path, options = {}) {
+  const requestOptions = { credentials: 'include', ...options };
+  let response = await fetch(path, requestOptions);
+  const protectedPath = path.startsWith('/api/admin') || ['/api/auth/me', '/api/auth/logout', '/api/auth/revoke-all'].includes(path);
+  if (response.status !== 401 || !protectedPath) return response;
+  if (!adminRefreshPromise) {
+    adminRefreshPromise = fetch('/api/auth/refresh', { method: 'POST', credentials: 'include' })
+      .then((refreshResponse) => refreshResponse.ok)
+      .catch(() => false)
+      .finally(() => { adminRefreshPromise = null; });
+  }
+  if (await adminRefreshPromise) response = await fetch(path, requestOptions);
+  return response;
+}
+
+async function protectedMutationHeaders(path) {
+  if (!path.startsWith('/api/admin') && !['/api/auth/logout', '/api/auth/revoke-all'].includes(path)) return {};
+  if (!adminCsrfToken) {
+    const response = await adminFetch('/api/auth/me');
+    if (response.ok) adminCsrfToken = (await response.json()).csrfToken || '';
+  }
+  return adminCsrfToken ? { 'X-CSRF-Token': adminCsrfToken } : {};
+}
+
 const api = {
   async get(path) {
-    const res = await fetch(path, { credentials: 'include' });
+    const res = await adminFetch(path);
     if (!res.ok) throw new Error((await res.json()).message || 'Request failed');
-    return res.json();
+    const data = await res.json();
+    if (path === '/api/auth/me' && data.csrfToken) adminCsrfToken = data.csrfToken;
+    return data;
   },
   async post(path, body) {
-    const res = await fetch(path, {
+    const res = await adminFetch(path, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...await protectedMutationHeaders(path) },
       credentials: 'include',
       body: JSON.stringify(body)
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.message || 'Request failed');
+    if (path === '/api/auth/login' && data.csrfToken) adminCsrfToken = data.csrfToken;
     return data;
   },
   async patch(path, body) {
-    const res = await fetch(path, {
+    const res = await adminFetch(path, {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...await protectedMutationHeaders(path) },
       credentials: 'include',
       body: JSON.stringify(body)
     });
@@ -318,7 +378,7 @@ const api = {
     return data;
   },
   async delete(path) {
-    const res = await fetch(path, { method: 'DELETE', credentials: 'include' });
+    const res = await adminFetch(path, { method: 'DELETE', headers: await protectedMutationHeaders(path) });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.message || 'Request failed');
     return data;
@@ -338,14 +398,13 @@ function useSiteContent(section) {
         const data = await api.get(`/api/public/site-content${query}`);
         if (alive) setItems(data.items || []);
       } catch {
-        if (alive) setItems([]);
+        // Keep the last published content visible during a transient API error.
       }
     }
 
     loadContent();
     const socket = io('/', { withCredentials: true });
     socket.on('site-content:updated', loadContent);
-    socket.on('site-content:media-uploaded', loadContent);
     return () => {
       alive = false;
       socket.disconnect();
@@ -379,6 +438,7 @@ function carouselFromContent(items, fallback, placement = '') {
     })
   ).map((item) => ({
     image: item.imageUrl || item.url || '/logo.png',
+    href: item.url || '',
     tag: item.subtitle || item.placement || item.section,
     title: item.title || item.label,
     copy: item.description || item.body || item.value || '',
@@ -519,7 +579,7 @@ function goHome() {
   navigateTo('/about-us');
 }
 
-function Logo() {
+function Logo({ subtitle = 'Mental Wellness & Counselling' }) {
   return (
     <button type="button" className="logoButton" onClick={goHome} aria-label="Go to About Us">
       <span className="logoMark">
@@ -529,7 +589,7 @@ function Logo() {
         <strong>
           Neuro<span>Cogno</span>
         </strong>
-        <small>Mental Wellness & Counselling</small>
+        <small>{subtitle}</small>
       </span>
     </button>
   );
@@ -774,7 +834,26 @@ function todayInsight() {
 
 function DailyInsight() {
   const [open, setOpen] = useState(false);
+  const closeButtonRef = useRef(null);
   const insight = todayInsight();
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const previousFocus = document.activeElement;
+    closeButtonRef.current?.focus();
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') setOpen(false);
+      if (event.key === 'Tab') {
+        event.preventDefault();
+        closeButtonRef.current?.focus();
+      }
+    };
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('keydown', closeOnEscape);
+      previousFocus?.focus?.();
+    };
+  }, [open]);
 
   return (
     <>
@@ -783,15 +862,26 @@ function DailyInsight() {
         <span>Today's Wellbeing Tip</span>
       </button>
       {open && createPortal(
-        <div className="insightOverlay" role="dialog" aria-modal="true">
-          <div className="insightCloud">
-            <button className="insightClose" type="button" aria-label="Close daily insight" onClick={() => setOpen(false)}>
+        <div className="insightOverlay" onMouseDown={(event) => {
+          if (event.target === event.currentTarget) setOpen(false);
+        }}>
+          <div className="insightCloud" role="dialog" aria-modal="true" aria-labelledby="daily-insight-title" aria-describedby="daily-insight-body">
+            <button ref={closeButtonRef} className="insightClose" type="button" aria-label="Close daily insight" onClick={() => setOpen(false)}>
               <X size={18} />
             </button>
-            <p>{insight.kicker}</p>
-            <h2>{insight.title}</h2>
-            <span>{insight.body}</span>
-            <strong>{insight.action}</strong>
+            <div className="insightHeading">
+              <span className="insightIcon" aria-hidden="true"><Sparkles size={23} /></span>
+              <div>
+                <p className="insightEyebrow">Today's wellbeing tip</p>
+                <p className="insightKicker">{insight.kicker}</p>
+              </div>
+            </div>
+            <h2 id="daily-insight-title">{insight.title}</h2>
+            <p className="insightBody" id="daily-insight-body">{insight.body}</p>
+            <div className="insightAction">
+              <span className="insightActionLabel">A small step to try</span>
+              <p>{insight.action}</p>
+            </div>
           </div>
         </div>,
         document.body
@@ -931,7 +1021,12 @@ function MiniCareScene({ type = 'counselling', className = '' }) {
 function Hero({ contact, content = [], onOpenSurvey }) {
   const heroImage = mediaByKey(content, 'homepage.hero.image');
   const [heroImageFailed, setHeroImageFailed] = useState(false);
-  const showCmsHeroImage = Boolean(heroImage?.imageUrl && !heroImageFailed);
+  const defaultHeroImage = '/images/home-hero-hd.webp';
+  // The original CMS upload was only 612 × 408 pixels and becomes blurry in this tall panel.
+  const isLegacyHeroImage = heroImage?.imageUrl?.includes('evu9efxgdsscxmygsios');
+  const heroImageUrl = heroImage?.imageUrl && !isLegacyHeroImage && !heroImageFailed
+    ? heroImage.imageUrl
+    : defaultHeroImage;
 
   useEffect(() => {
     setHeroImageFailed(false);
@@ -962,17 +1057,6 @@ function Hero({ contact, content = [], onOpenSurvey }) {
           </button>
           <a
             className="outlineButton"
-            href="/collaborations"
-            onClick={(event) => {
-              event.preventDefault();
-              goToCollaboration();
-            }}
-          >
-            <Users size={18} />
-            Collab With Us
-          </a>
-          <a
-            className="outlineButton"
             href={`tel:${contact.ceoPhone}`}
             onClick={() => track('cta_click', { section: 'call_founder' })}
           >
@@ -995,25 +1079,15 @@ function Hero({ contact, content = [], onOpenSurvey }) {
           </span>
         </div>
       </div>
-      <div className={`heroVisual ${showCmsHeroImage ? 'hasCmsImage' : ''}`} aria-label={heroImage?.alt || 'Counselling room visual'}>
-        {showCmsHeroImage ? (
-          <img
-            className="heroCmsImage"
-            src={heroImage.imageUrl}
-            alt={heroImage.alt || heroImage.label || 'NeuroCogno counselling visual'}
-            onError={() => setHeroImageFailed(true)}
-          />
-        ) : (
-          <>
-            <div className="wallFrame">you matter</div>
-            <div className="plant tall" />
-            <div className="plant small" />
-            <div className="couch">
-              <div className="counsellor person" />
-              <div className="client person" />
-            </div>
-          </>
-        )}
+      <div className="heroVisual hasCmsImage">
+        <img
+          className="heroCmsImage"
+          src={heroImageUrl}
+          alt={heroImageUrl === defaultHeroImage ? 'An illuminated brain above an open hand at sunset' : heroImage.alt || heroImage.label || 'NeuroCogno counselling visual'}
+          fetchPriority="high"
+          decoding="async"
+          onError={() => setHeroImageFailed(true)}
+        />
       </div>
     </section>
   );
@@ -1366,30 +1440,30 @@ function HowItWorksHome() {
 function Services() {
   const [activeService, setActiveService] = useState(null);
   const services = [
-    ['Counselling', 'One-to-one talk therapy for personal and family concerns.', 'https://img.shetu66.com/2023/11/09/1699533669014469.png', 'Therapist and client in a calm illustrated counselling room'],
-    ['Parent Guidance', "Help parents respond calmly and support their child's growth.", 'https://static.wixstatic.com/media/5f811e_c19ae8c870764a0dbf1235763d9ab876~mv2.webp/v1/fill/w_875%2Ch_556%2Cal_c%2Cq_85%2Cenc_auto/5f811e_c19ae8c870764a0dbf1235763d9ab876~mv2.webp', 'Family therapy illustration with parent and child'],
-    ['Developmental Support', 'Play-based and skill-based help for focus, learning and behaviour.', 'https://cdn.prod.website-files.com/67e1f63c84121880d6041305/69dc0fdf6c8f1d9af494fec1_Parent%20and%20Child%20Play%20Therapy%20%283%29.webp', 'Play therapy and developmental support illustration'],
+    ['Counselling', 'One-to-one talk therapy for personal and family concerns.', '/images/services/counselling-illustration.webp', 'Therapist and client in a calm illustrated counselling room'],
+    ['Parent Guidance', "Help parents respond calmly and support their child's growth.", '/images/services/parent-guidance.webp', 'Family therapy illustration with parent and child'],
+    ['Developmental Support', 'Play-based and skill-based help for focus, learning and behaviour.', '/images/services/developmental-support.webp', 'Play therapy and developmental support illustration'],
     ['Home-Based Support', 'Sessions in the comfort of your own home.', '/team/booking-room.png', 'Calm counselling room for home-based mental wellness support']
   ];
 
   return (
-    <section className="servicesBand section" id="services">
-      <div className="servicesIllustrationPanel">
-        <div className="exampleSectionIntro">
-          <h2>What we offer</h2>
-          <p>Four practical care options, explained simply so you can choose the right starting point.</p>
+    <section className="serviceVisualSlides" aria-labelledby="service-visual-title">
+      <div className="serviceVisualHeader">
+        <div>
+          <p className="eyebrow">Care in practice</p>
+          <h2 id="service-visual-title">What we offer</h2>
+          <p>Explore our care options and select one for more detail.</p>
         </div>
-        <div className="offerGrid">
-          {services.map(([label, copy, image, alt]) => (
-            <button key={label} className="offerCell" type="button" onClick={() => setActiveService(serviceDetails[label])}>
-              <span className="offerImage">
-                <img src={image} alt={alt} onError={(event) => event.currentTarget.classList.add('missingMedia')} />
-              </span>
-              <strong>{label}</strong>
-              <span>{copy}</span>
-            </button>
-          ))}
-        </div>
+      </div>
+      <div className="serviceVisualTrack" aria-label="Care options">
+        {services.map(([label, copy, image, alt]) => (
+          <button key={label} className="serviceVisualSlide" type="button" onClick={() => setActiveService(serviceDetails[label])}>
+            <span className="serviceVisualImage">
+              <img src={image} alt={alt} loading="lazy" onError={(event) => event.currentTarget.classList.add('missingMedia')} />
+            </span>
+            <span className="serviceVisualText"><strong>{label}</strong><small>{copy}</small></span>
+          </button>
+        ))}
       </div>
       <ServiceInfoModal service={activeService} onClose={() => setActiveService(null)} />
     </section>
@@ -1407,7 +1481,7 @@ const issuesWeAssist = [
   ['Gender and Sexual Concerns', 'A safe, respectful space for identity and concerns.', Users]
 ];
 
-const neurodevelopmentalDisorders = [
+const neurodivergentSupport = [
   ['Intellectual Disabilities', 'Support suited to each person\u2019s pace, strengths and needs.', Puzzle],
   ['Autism Spectrum Disorder', 'Understanding, communication and skill-building support.', InfinityIcon],
   ['Attention-Deficit Hyperactivity Disorder', 'Focus, impulse control and everyday routine support.', Zap],
@@ -1436,13 +1510,13 @@ function IssuesWeAssist() {
           </div>
         ))}
       </div>
-      <div className="issuesSubGroup" aria-labelledby="neurodevelopmental-heading">
+      <div className="issuesSubGroup" aria-labelledby="neurodivergent-heading">
         <div className="issuesSubGroupHeader">
-          <h3 id="neurodevelopmental-heading">Neurodevelopmental Disorders</h3>
-          <p>Specialised, individualised support across the neurodevelopmental spectrum.</p>
+          <h3 id="neurodivergent-heading">Neurodivergent Support</h3>
+          <p>Specialised, individualised support for neurodivergent people.</p>
         </div>
         <div className="issuesGrid issuesGridSub">
-          {neurodevelopmentalDisorders.map(([label, copy, Icon]) => (
+          {neurodivergentSupport.map(([label, copy, Icon]) => (
             <div className="issueCell" key={label}>
               <span className="issueIconRing" aria-hidden="true">
                 <Icon size={28} />
@@ -1522,45 +1596,19 @@ function HomeSectionRail() {
   );
 }
 
-const serviceDocItems = [
-  {
-    title: 'Counselling and Emotional Support',
-    copy:
-      'A confidential space for people who want to understand their thoughts, emotions, relationships and repeated patterns with steady professional guidance. Sessions are planned around the person, their pace and their current life context.',
-    points: ['Personal emotional concerns', 'Relationship and communication stress', 'Low mood, overthinking and self-doubt']
-  },
-  {
-    title: 'Anxiety and Stress Management',
-    copy:
-      'Support for clients experiencing tension, restlessness, academic pressure, workplace fatigue or difficulty switching off. The focus is on recognising triggers, building coping routines and making daily life feel more manageable.',
-    points: ['Anxiety support', 'Stress regulation', 'Practical coping plans']
-  },
-  {
-    title: 'Parent Guidance and Child Support',
-    copy:
-      'Guidance for parents and caregivers who want clearer ways to support children through learning concerns, behaviour changes, emotional needs or developmental challenges without creating fear or pressure at home.',
-    points: ['Parent-child communication', 'Behaviour concerns', 'Learning and developmental support']
-  },
-  {
-    title: 'Teen and Young Adult Wellbeing',
-    copy:
-      'A careful support pathway for teenagers and young adults dealing with confidence, identity, exams, social pressure, emotional overwhelm or family expectations. The tone stays respectful, practical and non-judgemental.',
-    points: ['Academic pressure', 'Confidence building', 'Emotional expression']
-  },
-  {
-    title: 'Workshops and Psychoeducation',
-    copy:
-      'Structured mental wellness sessions for schools, workplaces, parents and communities. Topics can include stress management, emotional literacy, mindful communication, resilience and awareness around seeking support early.',
-    points: ['School programs', 'Corporate workshops', 'Community awareness']
-  }
-];
-
 const serviceFaqs = [
-  ['Which service should I choose first?', 'If you are unsure, start with the appointment request. The team can understand your concern and guide you towards the right support path.'],
-  ['Can counselling be online?', 'Yes. Depending on availability and suitability, sessions can be planned online or in person.'],
-  ['Is this only for serious mental health concerns?', 'No. Many people seek support for stress, confusion, relationship difficulty, parenting concerns, academic pressure or emotional clarity.'],
-  ['Can parents enquire for a child or teenager?', 'Yes. Parents can request guidance and the team can explain the next appropriate step.'],
-  ['Do workshops need to be customised?', 'Usually yes. School, workplace and community programs work best when the topic, age group and outcome are decided before the session.']
+  ['Which service should I choose first?', 'You do not need to decide alone. Share what is concerning you in an appointment request, and the team can help you choose between counselling, stress or anxiety support, parent and child guidance, developmental or home-based support, and other suitable options.'],
+  ['What kinds of support does NeuroCogno offer?', 'Our care areas include counselling and emotional support, anxiety and stress management, parent guidance and child support, teen and young adult wellbeing, developmental and home-based support, and workshops for schools, workplaces and communities.'],
+  ['Is this only for serious mental health concerns?', 'No. People also seek support for everyday stress, relationships, confidence, grief, parenting, learning concerns or academic pressure. You do not need a diagnosis or a fully formed explanation to start a conversation.'],
+  ['Can parents enquire for a child or teenager?', 'Yes. Parents and caregivers can ask about parent guidance, child and developmental support, or support for a teenager. Include the young person’s age and the main concern so the team can suggest a useful first step.'],
+  ['Do you support neurodivergent or gifted children?', 'Yes. Support is planned around each child’s strengths, communication, learning needs and everyday goals. Depending on the child, this may include developmental work, parent guidance, home-based support or an Individualised Education Plan.'],
+  ['What does home-based support involve?', 'A professional works with a child in their familiar home environment. Goals may include learning, communication, daily living skills, emotional expression and practical strategies for parents. The team can discuss whether this format is suitable and available for your family.'],
+  ['Can counselling be online or in person?', 'Yes. Online and in-person sessions can be considered depending on the kind of support needed, suitability and availability. The team will discuss the format with you before confirming a session.'],
+  ['What happens in the first conversation?', 'The team listens to your concern, learns about your needs and answers your questions. From there, you can discuss a suitable support approach and next steps at a pace that feels comfortable.'],
+  ['How do I request an appointment?', 'Use any Book Appointment or Book a Session button to open the same request form. After you share your details, the team can follow up by phone or WhatsApp to discuss the service and a suitable time. Sending the form is not an instant confirmation of a slot.'],
+  ['Do I need to pay online to request an appointment?', 'No. The website does not collect an online payment for an appointment request. The team can explain any session fees and arrangements directly before confirming your booking.'],
+  ['Is what I share confidential?', 'Your enquiry and counselling conversations are treated privately. As with any professional service, confidentiality has applicable legal and professional limits; the team can explain these before a session.'],
+  ['Can a school or workplace request a workshop?', 'Yes. Workshops and psychoeducation sessions can be planned for schools, workplaces, parents and communities. Contact the team to discuss the topic, audience, format and goals so the session can be tailored appropriately.']
 ];
 
 function ServicesDocumentation() {
@@ -1586,17 +1634,7 @@ function ServicesDocumentation() {
         </div>
       </div>
 
-      <div className="serviceDocList">
-        {serviceDocItems.map((item) => (
-          <article key={item.title}>
-            <h2>{item.title}</h2>
-            <p>{item.copy}</p>
-            <ul>
-              {item.points.map((point) => <li key={point}>{point}</li>)}
-            </ul>
-          </article>
-        ))}
-      </div>
+      <Services />
 
       <section className="serviceTestimonials">
         <SectionTitle title="What People Usually Value" />
@@ -1704,7 +1742,7 @@ const founderProfiles = [
   },
   {
     name: 'Rita Singh',
-    designation: 'Founder, NeuroCogno',
+    designation: 'Co-Founder, NeuroCogno',
     image: '/images/team/neurocogno-cofounder-portrait.png',
     alt: 'Rita Singh, Founder of NeuroCogno',
     bio:
@@ -2223,7 +2261,7 @@ function PublicLeadForm({ mode = 'appointment', config, onLeadReady }) {
         message: form.message,
         consentToContact: form.consentToContact
       });
-      setStatus('Appointment request saved. You can now secure the booking slot.');
+      setStatus('Appointment request received. Our team will contact you to discuss the next steps.');
       onLeadReady?.(data.leadId, data.payment || config?.payment);
     } catch (error) {
       setStatus(error.message);
@@ -2310,7 +2348,7 @@ function AppointmentModal({ config, onLeadReady, onClose }) {
         <div className="appointmentModalIntro">
           <p className="eyebrow">Book appointment</p>
           <h2>Share your details and the NeuroCogno team will follow up.</h2>
-          <p>The same appointment form is used across the website, so every booking request reaches the admin backend consistently.</p>
+          <p>Tell us a little about what you need. Our team will follow up to discuss support and a suitable time.</p>
         </div>
         <AppointmentForm
           config={config}
@@ -2678,17 +2716,7 @@ function ReferenceInsightCard({ item, actionLabel = '', badge = '' }) {
         {item.tag && <span className="referenceInsightTag">{item.tag}</span>}
         <h4>{item.title}</h4>
         {item.copy && <p>{item.copy}</p>}
-        {actionLabel && (
-          href ? (
-            <a className="referenceInsightLink" href={href}>
-              {actionLabel}
-            </a>
-          ) : (
-            <span className="referenceInsightLink" aria-hidden="true">
-              {actionLabel}
-            </span>
-          )
-        )}
+        {actionLabel && href && <a className="referenceInsightLink" href={href} target="_blank" rel="noopener noreferrer">{actionLabel}</a>}
       </div>
     </>
   );
@@ -2698,21 +2726,24 @@ function ReferenceInsightCard({ item, actionLabel = '', badge = '' }) {
 
 function InsightResourceSections({ content = [] }) {
   const blogCards = carouselFromContent(content, insightSectionFallbacks['insight-blogs'], 'insights.blogs')
-    .slice(0, 2)
     .map((item) => ({ ...item, actionLabel: 'Read article →', badge: 'Article' }));
+  const expertCards = featureFlags.showExpertArticles
+    ? carouselFromContent(content, insightSectionFallbacks['insight-expert-articles'], 'insights.expert')
+      .map((item) => ({ ...item, actionLabel: 'Read article →', badge: 'Expert Article' }))
+    : [];
   const resourceCards = carouselFromContent(content, insightSectionFallbacks['insight-resources'], 'insights.resources')
-    .slice(0, 2)
-    .map((item) => ({ ...item, actionLabel: 'Download →', badge: 'Resource' }));
-  const cards = [...blogCards, ...resourceCards].slice(0, 4);
+    .map((item) => ({ ...item, actionLabel: 'View resource →', badge: 'Resource' }));
+  const cards = [...blogCards, ...expertCards, ...resourceCards];
 
   return (
     <section id="insight-blogs" className="referenceInsightSection blogsResourcesSection" aria-label="Blogs and resources">
       <div className="referenceInsightWrap wrap">
+        {featureFlags.showExpertArticles && <span id="insight-expert-articles" className="referenceInsightAnchor" aria-hidden="true" />}
         <span id="insight-resources" className="referenceInsightAnchor" aria-hidden="true" />
         <div className="referenceInsightHeader">
           <div>
             <p className="eyebrow">Readable care tools</p>
-            <h3>Blogs and resources</h3>
+            <h3>{featureFlags.showExpertArticles ? 'Blogs, expert articles and resources' : 'Blogs and resources'}</h3>
           </div>
           <p>
             Expert-backed articles, gentle explainers and practical resources for emotional wellness, child development,
@@ -3027,9 +3058,9 @@ function TestimonialsFaq({ contact }) {
 function Footer({ contact }) {
   return (
     <footer className="footer section" id="contact">
-      <div>
+      <div className="footerBrand">
         <Logo />
-        <p>Empowering minds. Enriching lives.</p>
+        <p>Every step towards understanding yourself is a step towards better well-being.</p>
       </div>
       <div>
         <h3>Contact</h3>
@@ -3046,7 +3077,7 @@ function Footer({ contact }) {
       <div>
         <h3>Quick links</h3>
         <button onClick={goToBooking}>Book appointment</button>
-        <a href="/api/public/whatsapp-help" target="_blank" rel="noopener noreferrer">
+        <a href={`https://wa.me/${contact.ceoPhone.replace(/\D/g, '')}?text=${encodeURIComponent('Hello NeuroCogno team, I need help.')}`} target="_blank" rel="noopener noreferrer">
           WhatsApp the team
         </a>
         <button onClick={() => navigateTo('/about-us', { hash: 'faqs' })}>FAQs</button>
@@ -3275,10 +3306,10 @@ function PublicSite({ theme, onToggleTheme }) {
   const [config, setConfig] = useState({
     payment: { configured: false, amountInr: 499 },
     contact: {
-      ceoPhone: '+918976543210',
+      ceoPhone: '+918851550848',
       email: 'hello@neurocogno.com',
       emails: ['info@neurocogno.com', 'support@neurocogno.com'],
-      address: 'Bangalore, India'
+      address: 'Noida, India'
     }
   });
   const [pendingLead, setPendingLead] = useState('');
@@ -3354,10 +3385,10 @@ function CollaborationPage({ theme, onToggleTheme }) {
   const content = useSiteContent('collaborations');
   const [config, setConfig] = useState({
     contact: {
-      ceoPhone: '+918976543210',
+      ceoPhone: '+918851550848',
       email: 'hello@neurocogno.com',
       emails: ['info@neurocogno.com', 'support@neurocogno.com'],
-      address: 'Bangalore, India'
+      address: 'Noida, India'
     }
   });
   useEffect(() => {
@@ -3485,17 +3516,131 @@ function AdminLogin({ onLogin }) {
 }
 
 const adminTabs = [
+  ['careers', 'Careers & Applications', ClipboardList],
   ['survey-callbacks', 'Survey Popup Leads', HeartPulse],
   ['submitted-appointments', 'Appointment Form Leads', CalendarDays],
   ['collaboration-inquiries', 'Collaboration Requests', Users],
   ['incomplete-leads', 'Saved Draft Leads', Users],
-  ['confirmed-leads', 'Confirmed / Paid Clients', CheckCircle],
+  ['confirmed-leads', 'Confirmed Clients', CheckCircle],
   ['archived-leads', 'Archived Records', ClipboardList],
   ['site-content', 'Website Media & Text', Monitor],
   ['operations', 'Website Health & Traffic', Wifi],
-  ['issues', 'Server / Payment Logs', Wrench],
+  ['issues', 'Server Issues', Wrench],
   ['backup', 'Backup & Recovery', Download]
 ];
+const leadAdminTabs = ['survey-callbacks', 'submitted-appointments', 'collaboration-inquiries', 'incomplete-leads', 'confirmed-leads', 'archived-leads'];
+
+const emptyJob = { title: '', type: 'Internship', location: '', stipend: '', description: '', requirements: '', isPublished: true };
+
+function CareerAdminPanel({ showToast }) {
+  const [jobs, setJobs] = useState([]);
+  const [applications, setApplications] = useState([]);
+  const [applicationPage, setApplicationPage] = useState(1);
+  const [applicationHasMore, setApplicationHasMore] = useState(false);
+  const applicationPageRef = useRef(1);
+  const [editing, setEditing] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  async function refreshJobs() {
+    try {
+      const jobData = await api.get('/api/admin/careers/jobs');
+      setJobs(jobData.items);
+      setError('');
+    } catch (err) { setError(err.message); }
+  }
+
+  async function refreshApplications(pageToLoad) {
+    try {
+      const applicationData = await api.get(`/api/admin/careers/applications?page=${pageToLoad}`);
+      setApplications(applicationData.items);
+      setApplicationHasMore(Boolean(applicationData.hasMore));
+      setError('');
+    } catch (err) { setError(err.message); }
+  }
+
+  useEffect(() => {
+    refreshJobs();
+    const socket = io('/', { withCredentials: true });
+    socket.on('career:jobs', refreshJobs);
+    socket.on('career:application', () => refreshApplications(applicationPageRef.current));
+    return () => socket.disconnect();
+  }, []);
+
+  useEffect(() => {
+    applicationPageRef.current = applicationPage;
+    refreshApplications(applicationPage);
+  }, [applicationPage]);
+
+  async function saveJob(event) {
+    event.preventDefault();
+    setBusy(true);
+    try {
+      const { _id } = editing;
+      const payload = Object.fromEntries(Object.keys(emptyJob).map((key) => [key, editing[key]]));
+      const result = _id
+        ? await api.patch(`/api/admin/careers/jobs/${_id}`, payload)
+        : await api.post('/api/admin/careers/jobs', payload);
+      setJobs((current) => _id
+        ? current.map((job) => job._id === _id ? result.item : job)
+        : [result.item, ...current]);
+      setEditing(null);
+      showToast('Opportunity saved');
+    } catch (err) { showToast(err.message, 'error'); }
+    finally { setBusy(false); }
+  }
+
+  async function archiveJob(job) {
+    if (!window.confirm(`Remove ${job.title} from the public Careers page?`)) return;
+    try {
+      await api.delete(`/api/admin/careers/jobs/${job._id}`);
+      setJobs((current) => current.filter((entry) => entry._id !== job._id));
+      showToast('Opportunity removed');
+    } catch (err) { showToast(err.message, 'error'); }
+  }
+
+  async function updateStatus(item, status) {
+    try {
+      const result = await api.patch(`/api/admin/careers/applications/${item._id}`, { status });
+      setApplications((current) => current.map((entry) => entry._id === item._id ? result.item : entry));
+    } catch (err) { showToast(err.message, 'error'); }
+  }
+
+  return (
+    <div className="careerAdminPanel">
+      <div className="careerAdminTop"><p>Manage published jobs, stipends, and the CVs sent by applicants.</p><button className="primaryButton" onClick={() => setEditing({ ...emptyJob })}>Add job posting</button></div>
+      {error && <p role="alert" className="careerStatus">{error}</p>}
+      {editing && <form className="careerApplication" onSubmit={saveJob}>
+        <div className="careerApplicationTitle"><h2>{editing._id ? 'Edit posting' : 'New posting'}</h2><button type="button" className="outlineButton" onClick={() => setEditing(null)}>Cancel</button></div>
+        <div className="careerFormGrid">
+          <label>Job title<input value={editing.title} onChange={(e) => setEditing({ ...editing, title: e.target.value })} required minLength="3" maxLength="140" /></label>
+          <label>Type<input value={editing.type} onChange={(e) => setEditing({ ...editing, type: e.target.value })} required maxLength="60" placeholder="Internship, full time…" /></label>
+          <label>Location<input value={editing.location} onChange={(e) => setEditing({ ...editing, location: e.target.value })} maxLength="140" /></label>
+          <label>Stipend / compensation<input value={editing.stipend} onChange={(e) => setEditing({ ...editing, stipend: e.target.value })} maxLength="140" placeholder="e.g. ₹8,000/month" /></label>
+          <label className="careerWide">Details<textarea value={editing.description} onChange={(e) => setEditing({ ...editing, description: e.target.value })} required minLength="10" maxLength="4000" rows="4" /></label>
+          <label className="careerWide">Requirements<textarea value={editing.requirements} onChange={(e) => setEditing({ ...editing, requirements: e.target.value })} maxLength="4000" rows="3" /></label>
+          <label className="careerCheck"><input type="checkbox" checked={editing.isPublished} onChange={(e) => setEditing({ ...editing, isPublished: e.target.checked })} /> Publish on Careers page</label>
+        </div>
+        <button className="primaryButton" type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save posting'}</button>
+      </form>}
+      <h2>Job postings</h2>
+      <div className="careerAdminJobs">{jobs.map((job) => <article className="careerAdminJob" key={job._id}>
+        <div><strong>{job.title}</strong><span>{job.type} · {job.location || 'Location not set'} · {job.isPublished ? 'Published' : 'Hidden'}</span>{job.stipend && <span>Stipend: {job.stipend}</span>}</div>
+        <div className="careerAdminActions"><button className="outlineButton" onClick={() => setEditing({ ...job })}>Edit</button><button className="outlineButton" onClick={() => archiveJob(job)}>Remove</button></div>
+      </article>)}</div>
+      <h2>Applications</h2>
+      {applications.length === 0 ? <p>No applications yet.</p> : <div className="careerAdminApplications">{applications.map((item) => <article className="careerAdminApplication" key={item._id}>
+        <div><strong>{item.name}</strong><span>{item.jobTitle} · {new Date(item.createdAt).toLocaleDateString()}</span><a href={`mailto:${item.email}`}>{item.email}</a><a href={`tel:${item.phone}`}>{item.phone}</a><span>{item.qualification}</span><p>{item.introduction}</p></div>
+        <div className="careerAdminActions"><button className="outlineButton" onClick={() => downloadAdminFile(`/api/admin/careers/applications/${item._id}/cv`, item.cvFilename).catch((err) => showToast(err.message, 'error'))}>Download CV</button><label>Status<select value={item.status} onChange={(e) => updateStatus(item, e.target.value)}><option value="new">New</option><option value="reviewing">Reviewing</option><option value="shortlisted">Shortlisted</option><option value="closed">Closed</option></select></label></div>
+      </article>)}</div>}
+      <nav className="adminPagination leadPageControls" aria-label="Application pages">
+        <button type="button" disabled={applicationPage === 1} onClick={() => setApplicationPage((current) => current - 1)}>Previous</button>
+        <span>Page {applicationPage}</span>
+        <button type="button" disabled={!applicationHasMore} onClick={() => setApplicationPage((current) => current + 1)}>Next</button>
+      </nav>
+    </div>
+  );
+}
 
 async function downloadAdminFile(path, fallbackName) {
   const res = await fetch(path, { credentials: 'include' });
@@ -3596,6 +3741,11 @@ function AdminDashboard({ theme, onToggleTheme }) {
   const [metrics, setMetrics] = useState(null);
   const [data, setData] = useState({});
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(false);
+  const [isFetching, setIsFetching] = useState(false);
+  const loadSequence = useRef(0);
   const [editingLead, setEditingLead] = useState(null);
   const [actionLead, setActionLead] = useState(null);
   const [toasts, setToasts] = useState([]);
@@ -3609,51 +3759,52 @@ function AdminDashboard({ theme, onToggleTheme }) {
     }, 3600);
   }
 
-  const loadAll = async () => {
-    const query = search.trim() ? `?q=${encodeURIComponent(search.trim())}` : '';
-    const requests = {
-      metrics: api.get('/api/admin/metrics'),
-      'survey-callbacks': api.get(`/api/admin/survey-callbacks${query}`),
-      'submitted-appointments': api.get(`/api/admin/submitted-appointments${query}`),
-      'collaboration-inquiries': api.get(`/api/admin/collaboration-inquiries${query}`),
-      'incomplete-leads': api.get(`/api/admin/incomplete-leads${query}`),
-      'confirmed-leads': api.get(`/api/admin/confirmed-leads${query}`),
-      'archived-leads': api.get(`/api/admin/archived-leads${query}`),
-      'site-content': api.get('/api/admin/site-content'),
-      payments: api.get('/api/admin/payments'),
-      traffic: api.get('/api/admin/traffic'),
-      issues: api.get('/api/admin/issues')
-    };
-
-    const entries = await Promise.all(
-      Object.entries(requests).map(async ([key, request]) => {
-        try {
-          return [key, await request];
-        } catch {
-          return [key, key === 'metrics' ? null : { items: [] }];
-        }
-      })
-    );
-    const results = Object.fromEntries(entries);
-
-    if (results.metrics) setMetrics(results.metrics);
-    setData({
-      'survey-callbacks': results['survey-callbacks'].items,
-      'submitted-appointments': results['submitted-appointments'].items,
-      'collaboration-inquiries': results['collaboration-inquiries'].items,
-      'incomplete-leads': results['incomplete-leads'].items,
-      'confirmed-leads': results['confirmed-leads'].items,
-      'archived-leads': results['archived-leads'].items,
-      'site-content': results['site-content'].items,
-      payments: results.payments.items,
-      traffic: results.traffic.items,
-      issues: results.issues.items
-    });
+  const loadAll = async ({ includeMetrics = true } = {}) => {
+    const sequence = ++loadSequence.current;
+    setIsFetching(true);
+    const query = new URLSearchParams();
+    if (leadAdminTabs.includes(active)) {
+      query.set('page', String(page));
+      if (search.trim()) query.set('q', search.trim());
+    }
+    const paths = includeMetrics && user?.role !== 'client' ? { metrics: '/api/admin/metrics' } : {};
+    if (leadAdminTabs.includes(active)) paths[active] = `/api/admin/${active}?${query}`;
+    if (active === 'site-content') paths['site-content'] = '/api/admin/site-content';
+    if (active === 'operations') {
+      paths.traffic = '/api/admin/traffic';
+    }
+    if (active === 'issues') paths.issues = '/api/admin/issues';
+    const entries = await Promise.all(Object.entries(paths).map(async ([key, path]) => {
+      try { return [key, await api.get(path), null]; }
+      catch (error) { return [key, null, error]; }
+    }));
+    if (sequence !== loadSequence.current) return;
+    const next = {};
+    for (const [key, result, error] of entries) {
+      if (error) {
+        showToast(`Could not refresh ${key}: ${error.message}`, 'error');
+      } else if (key === 'metrics') {
+        setMetrics(result);
+      } else {
+        next[key] = result.items;
+        if (leadAdminTabs.includes(key)) setHasMore(Boolean(result.hasMore));
+      }
+    }
+    setData((current) => ({ ...current, ...next }));
+    setIsFetching(false);
   };
 
   useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedSearch(search), 350);
+    return () => window.clearTimeout(timer);
+  }, [search]);
+
+  useEffect(() => {
     api.get('/api/auth/me')
-      .then((data) => setUser(data.user))
+      .then((data) => {
+        setUser(data.user);
+        if (data.user.role === 'client') setActive('site-content');
+      })
       .catch(() => {})
       .finally(() => setLoading(false));
   }, []);
@@ -3663,22 +3814,21 @@ function AdminDashboard({ theme, onToggleTheme }) {
     let refreshTimer;
     loadAll().catch(() => {});
     const socket = io('/', { withCredentials: true });
-    const scheduleRefresh = () => {
+    const scheduleRefresh = (includeMetrics = true) => {
       window.clearTimeout(refreshTimer);
-      refreshTimer = window.setTimeout(() => loadAll().catch(() => {}), 650);
+      refreshTimer = window.setTimeout(() => loadAll({ includeMetrics }).catch(() => {}), 650);
     };
-    socket.on('lead:created', scheduleRefresh);
-    socket.on('lead:updated', scheduleRefresh);
-    socket.on('lead:deleted', scheduleRefresh);
-    socket.on('payment:updated', scheduleRefresh);
-    socket.on('site-content:updated', scheduleRefresh);
-    socket.on('site-content:media-uploaded', scheduleRefresh);
-    socket.on('system:issue', scheduleRefresh);
+    for (const event of ['lead:created', 'lead:updated', 'lead:deleted', 'lead:draft', 'lead:submitted', 'lead:survey', 'lead:collaboration', 'leads:bulk_updated']) {
+      socket.on(event, () => scheduleRefresh(true));
+    }
+    socket.on('site-content:updated', () => { if (active === 'site-content') scheduleRefresh(false); });
+    socket.on('traffic:update', () => { if (active === 'operations') scheduleRefresh(true); });
+    socket.on('system:issue', () => scheduleRefresh(true));
     return () => {
       window.clearTimeout(refreshTimer);
       socket.disconnect();
     };
-  }, [user, search]);
+  }, [user, active, debouncedSearch, page]);
 
   async function saveLead(id, updates) {
     try {
@@ -3719,7 +3869,7 @@ function AdminDashboard({ theme, onToggleTheme }) {
         showToast('Website item updated and synced');
       } else {
         await api.post('/api/admin/site-content', payload);
-        showToast('Website item saved and synced');
+        showToast('Website item created and synced');
       }
       setContentEditor(null);
       await loadAll();
@@ -3750,10 +3900,20 @@ function AdminDashboard({ theme, onToggleTheme }) {
     }
   }
 
+  async function toggleIssueResolution(item) {
+    try {
+      const result = await api.patch(`/api/admin/issues/${item._id}`, { resolved: !item.resolvedAt });
+      setData((current) => ({ ...current, issues: (current.issues || []).map((entry) => entry._id === item._id ? result.item : entry) }));
+      showToast(item.resolvedAt ? 'Issue reopened' : 'Issue marked resolved');
+    } catch (error) {
+      showToast(error.message, 'error');
+    }
+  }
+
   async function uploadSiteMedia(file) {
-    const allowedTypes = ['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml'];
+    const allowedTypes = ['image/png', 'image/jpeg', 'image/webp'];
     if (!allowedTypes.includes(file.type)) {
-      throw new Error('Use PNG, JPG, WEBP, or SVG images only.');
+      throw new Error('Use PNG, JPG, or WEBP images only.');
     }
     if (file.size > 12 * 1024 * 1024) {
       throw new Error('Image is too large. Please upload an image below 12MB; the system will compress it automatically.');
@@ -3766,12 +3926,12 @@ function AdminDashboard({ theme, onToggleTheme }) {
       mimeType: preparedFile.type,
       dataUrl
     });
-    showToast(preparedFile.size < file.size ? 'Image compressed and uploaded' : 'Image uploaded');
     return data.url;
   }
 
   async function logout() {
     await api.post('/api/auth/logout', {});
+    adminCsrfToken = '';
     setUser(null);
   }
 
@@ -3781,14 +3941,14 @@ function AdminDashboard({ theme, onToggleTheme }) {
   return (
     <main className="adminShell">
       <aside className="adminSidebar">
-        <Logo />
+        <Logo subtitle="Admin Console" />
         <div className="adminUser">
           <strong>{user.name}</strong>
           <span>{user.role.toUpperCase()}</span>
         </div>
         <ThemeToggle theme={theme} onToggle={onToggleTheme} />
-        {adminTabs.map(([id, label, Icon]) => (
-          <button className={active === id ? 'active' : ''} key={id} onClick={() => setActive(id)}>
+        {(user.role === 'client' ? adminTabs.filter(([id]) => id === 'site-content') : adminTabs).map(([id, label, Icon]) => (
+          <button className={active === id ? 'active' : ''} key={id} onClick={() => { setActive(id); setPage(1); setSearch(''); setHasMore(false); }}>
             <Icon size={18} />
             {label}
           </button>
@@ -3800,19 +3960,21 @@ function AdminDashboard({ theme, onToggleTheme }) {
       </aside>
       <section className="adminContent">
         <h1>{adminTabs.find(([id]) => id === active)?.[1]}</h1>
-        <div className="adminToolbar">
+        {leadAdminTabs.includes(active) && <div className="adminToolbar">
           <input
             type="search"
             placeholder="Search by name, number, email, reason, or remarks"
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onChange={(event) => { setSearch(event.target.value); setPage(1); }}
           />
           <button className="outlineButton" onClick={() => loadAll()}>
             Search
           </button>
-        </div>
+        </div>}
         <Metrics metrics={metrics} />
-        {active === 'site-content' ? (
+        {active === 'careers' ? (
+          <CareerAdminPanel showToast={showToast} />
+        ) : active === 'site-content' ? (
           <ContentManager
             items={data['site-content'] || []}
             onNew={() => setContentEditor({})}
@@ -3821,18 +3983,25 @@ function AdminDashboard({ theme, onToggleTheme }) {
             onToggleVisibility={toggleContentVisibility}
           />
         ) : active === 'operations' ? (
-          <Operations metrics={metrics} payments={data.payments || []} traffic={data.traffic || []} />
+          <Operations metrics={metrics} traffic={data.traffic || []} />
         ) : active === 'issues' ? (
-          <IssueTable items={data.issues || []} />
+          <IssueTable items={data.issues || []} onToggleResolution={toggleIssueResolution} />
         ) : active === 'backup' ? (
           <BackupPanel showToast={showToast} />
         ) : (
-          <LeadTable
-            items={data[active] || []}
-            onEdit={setEditingLead}
-            onConfirm={confirmLead}
-            onArchive={archiveLead}
-          />
+          <>
+            <LeadTable
+              items={data[active] || []}
+              onEdit={setEditingLead}
+              onConfirm={confirmLead}
+              onArchive={archiveLead}
+            />
+            <nav className="adminPagination leadPageControls" aria-label="Lead pages">
+              <button className="outlineButton" type="button" disabled={page === 1 || isFetching} onClick={() => setPage((current) => current - 1)}>Previous</button>
+              <span>Page {page}{isFetching ? ' · Refreshing…' : ''}</span>
+              <button className="outlineButton" type="button" disabled={!hasMore || isFetching || search !== debouncedSearch} onClick={() => setPage((current) => current + 1)}>Next</button>
+            </nav>
+          </>
         )}
       </section>
       {editingLead && (
@@ -3840,7 +4009,10 @@ function AdminDashboard({ theme, onToggleTheme }) {
       )}
       {contentEditor && (
         <ContentEditor
+          key={contentEditor._id || 'new'}
           item={contentEditor}
+          items={data['site-content'] || []}
+          onSelectExisting={setContentEditor}
           onClose={() => setContentEditor(null)}
           onSave={saveContent}
           onUpload={uploadSiteMedia}
@@ -3886,7 +4058,6 @@ function loadImageFromFile(file) {
 }
 
 async function compressImageForCms(file, maxBytes = 2 * 1024 * 1024) {
-  if (file.type === 'image/svg+xml') return file;
   if (file.size <= maxBytes && file.type === 'image/webp') return file;
 
   const image = await loadImageFromFile(file);
@@ -4110,6 +4281,12 @@ const contentPresets = [
     }
   }
 ];
+const availableContentPresets = contentPresets.filter((preset) => {
+  if (preset.values.section === 'collaborations') return false;
+  if (preset.name === 'Insight expert article canvas card') return featureFlags.showExpertArticles;
+  if (preset.values.type === 'video') return featureFlags.showPodcasts;
+  return true;
+});
 const contentFieldSchemas = {
   'Homepage hero image': {
     intro: 'Replace the main visual shown on the right side of the About Us hero.',
@@ -4125,9 +4302,9 @@ const contentFieldSchemas = {
   },
   'Insight blog canvas card': {
     intro: 'Add or replace a visual card inside the Blogs section. This affects only Blogs, not Photo Wall or Resources.',
-    fields: ['order', 'imageUpload', 'imageUrl', 'subtitle', 'title', 'description', 'alt', 'isActive'],
+    fields: ['order', 'imageUpload', 'imageUrl', 'subtitle', 'title', 'description', 'url', 'alt', 'isActive'],
     required: ['imageUrl', 'title'],
-    labels: { order: 'Blog card position', imageUpload: 'Upload blog image *', imageUrl: 'Image URL *', subtitle: 'Small blog label', title: 'Blog headline *', description: 'Blog summary / caption', alt: 'Image description for accessibility' }
+    labels: { order: 'Blog card position', imageUpload: 'Upload blog image *', imageUrl: 'Image URL *', subtitle: 'Small blog label', title: 'Blog headline *', description: 'Blog summary / caption', url: 'Article link (optional)', alt: 'Image description for accessibility' }
   },
   'Insight expert article canvas card': {
     intro: 'Add or replace a visual card inside Expert Articles. This affects only Expert Articles.',
@@ -4137,9 +4314,9 @@ const contentFieldSchemas = {
   },
   'Insight resource canvas card': {
     intro: 'Add or replace a visual card inside Resources. This affects only Resources.',
-    fields: ['order', 'imageUpload', 'imageUrl', 'subtitle', 'title', 'description', 'alt', 'isActive'],
+    fields: ['order', 'imageUpload', 'imageUrl', 'subtitle', 'title', 'description', 'url', 'alt', 'isActive'],
     required: ['imageUrl', 'title'],
-    labels: { order: 'Resource card position', imageUpload: 'Upload resource image *', imageUrl: 'Image URL *', subtitle: 'Small resource label', title: 'Resource headline *', description: 'Resource summary / caption', alt: 'Image description for accessibility' }
+    labels: { order: 'Resource card position', imageUpload: 'Upload resource image *', imageUrl: 'Image URL *', subtitle: 'Small resource label', title: 'Resource headline *', description: 'Resource summary / caption', url: 'Resource link (optional)', alt: 'Image description for accessibility' }
   },  'Insight visual canvas': {
     intro: 'Publish an independent large visual canvas in the Insight Hub. This never borrows Photo Wall or child creative images.',
     fields: ['order', 'imageUpload', 'imageUrl', 'subtitle', 'title', 'description', 'alt', 'isActive'],
@@ -4209,7 +4386,14 @@ function getFieldSchema(preset) {
 }
 function ContentManager({ items, onNew, onEdit, onDelete, onToggleVisibility }) {
   const [expandedId, setExpandedId] = useState(null);
-  const grouped = items.reduce((acc, item) => {
+  const [filterText, setFilterText] = useState('');
+  const [visibility, setVisibility] = useState('all');
+  const filteredItems = items.filter((item) => {
+    const matchesText = !filterText.trim() || `${item.label} ${item.key} ${item.placement} ${item.title}`.toLowerCase().includes(filterText.trim().toLowerCase());
+    const matchesVisibility = visibility === 'all' || (visibility === 'published' ? item.isActive !== false : item.isActive === false);
+    return matchesText && matchesVisibility;
+  });
+  const grouped = filteredItems.reduce((acc, item) => {
     acc[item.section] = acc[item.section] || [];
     acc[item.section].push(item);
     return acc;
@@ -4226,11 +4410,6 @@ function ContentManager({ items, onNew, onEdit, onDelete, onToggleVisibility }) 
   const totalImages = items.filter((item) => item.imageUrl).length;
   const activeItems = items.filter((item) => item.isActive !== false).length;
 
-  function actionClick(event, callback) {
-    event.stopPropagation();
-    callback();
-  }
-
   return (
     <div className="contentManager compactContentManager">
       <div className="contentManagerHeader">
@@ -4238,18 +4417,19 @@ function ContentManager({ items, onNew, onEdit, onDelete, onToggleVisibility }) 
           <h2>Website Content Library</h2>
           <p>Compact by default. Click any card to view details, replace media, hide, or delete.</p>
         </div>
-        <button className="primaryButton" onClick={onNew}>Add / Replace Website Item</button>
+        <button className="primaryButton" onClick={onNew}>Add Website Item</button>
       </div>
       <div className="cmsGuidanceBox">
         <ShieldCheck size={18} />
         <p>
-          Every card below is one specific spot on the live website, identified by its Section + Placement +
-          Order. To change what shows in a spot &mdash; a new hero image, updated text &mdash; click that
-          existing card and choose &ldquo;Replace Media&rdquo; or &ldquo;Update Details&rdquo; rather than
-          creating a brand-new item with the same Section/Placement/Order. Creating a duplicate for a spot
-          that already has one causes a save error, since the website can only show one item per spot. Use
-          &ldquo;Add / Replace Website Item&rdquo; only for a genuinely new spot that doesn&apos;t exist yet.
+          Choose a website area to add the next available card. For a fixed position, the editor opens
+          its existing item. To change any existing card, open it below. Each position can hold one item.
         </p>
+      </div>
+      <div className="contentFilters">
+        <label>Find an item<input type="search" value={filterText} onChange={(event) => setFilterText(event.target.value)} placeholder="Title, key, or website area" /></label>
+        <label>Visibility<select value={visibility} onChange={(event) => setVisibility(event.target.value)}><option value="all">All items</option><option value="published">Published</option><option value="hidden">Hidden</option></select></label>
+        <span>{filteredItems.length} of {items.length} shown</span>
       </div>
       <div className="contentStats">
         <article><span>Total Items</span><strong>{items.length}</strong></article>
@@ -4270,16 +4450,8 @@ function ContentManager({ items, onNew, onEdit, onDelete, onToggleVisibility }) 
                 <article
                   key={id}
                   className={`${!item.isActive ? 'inactiveContent' : ''} ${expanded ? 'expandedContentCard' : ''}`}
-                  onClick={() => setExpandedId((current) => (current === id ? null : id))}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter' || event.key === ' ') {
-                      event.preventDefault();
-                      setExpandedId((current) => (current === id ? null : id));
-                    }
-                  }}
                 >
+                  <button className="contentCardExpand" type="button" aria-expanded={expanded} onClick={() => setExpandedId((current) => (current === id ? null : id))}>
                   <div className="contentThumb">
                     {item.imageUrl ? <img src={item.imageUrl} alt={item.alt || item.label} /> : <Monitor size={28} />}
                   </div>
@@ -4297,11 +4469,12 @@ function ContentManager({ items, onNew, onEdit, onDelete, onToggleVisibility }) 
                       </>
                     )}
                   </div>
+                  </button>
                   {expanded && (
                     <div className="rowActions contentActions">
-                      <button onClick={(event) => actionClick(event, () => onEdit(item))}>{item.imageUrl ? 'Replace Media' : 'Update Details'}</button>
-                      <button onClick={(event) => actionClick(event, () => onToggleVisibility(item))}>{item.isActive === false ? 'Publish' : 'Hide'}</button>
-                      <button className="dangerAction" onClick={(event) => actionClick(event, () => onDelete(item))}>Delete Permanently</button>
+                      <button onClick={() => onEdit(item)}>{item.imageUrl ? 'Replace Media' : 'Update Details'}</button>
+                      <button onClick={() => onToggleVisibility(item)}>{item.isActive === false ? 'Publish' : 'Hide'}</button>
+                      <button className="dangerAction" onClick={() => onDelete(item)}>Delete Permanently</button>
                     </div>
                   )}
                 </article>
@@ -4311,10 +4484,11 @@ function ContentManager({ items, onNew, onEdit, onDelete, onToggleVisibility }) 
         </section>
       ))}
       {!items.length && <p className="emptyState">No website content has been added yet.</p>}
+      {items.length > 0 && !filteredItems.length && <p className="emptyState">No items match these filters.</p>}
     </div>
   );
 }
-function ContentEditor({ item, onClose, onSave, onUpload }) {
+function ContentEditor({ item, items, onSelectExisting, onClose, onSave, onUpload }) {
   const [form, setForm] = useState({
     key: item.key || '',
     section: item.section || 'homepage',
@@ -4333,6 +4507,8 @@ function ContentEditor({ item, onClose, onSave, onUpload }) {
     isActive: item.isActive ?? true
   });
   const [status, setStatus] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [pendingImage, setPendingImage] = useState(null);
   const [selectedPreset, setSelectedPreset] = useState('');
   const activePreset = getPresetForContent(item, selectedPreset);
   const fieldSchema = getFieldSchema(activePreset);
@@ -4340,35 +4516,75 @@ function ContentEditor({ item, onClose, onSave, onUpload }) {
   const fieldLabels = fieldSchema.labels || {};
   const requiredFields = new Set(fieldSchema.required || []);
 
+  useEffect(() => () => {
+    if (pendingImage?.previewUrl) URL.revokeObjectURL(pendingImage.previewUrl);
+  }, [pendingImage]);
+
   const update = (field, value) => setForm((current) => ({ ...current, [field]: value }));
+  const sameSlot = (record, candidate) => record.section === candidate.section
+    && record.type === candidate.type
+    && (record.placement || '').trim().toLowerCase() === (candidate.placement || '').trim().toLowerCase()
+    && Number(record.order || 0) === Number(candidate.order || 0);
+  const occupiedItem = items.find((record) => record._id !== item._id && sameSlot(record, form));
 
   function applyPreset(name) {
     setSelectedPreset(name);
     const preset = contentPresets.find((entry) => entry.name === name);
     if (!preset) return;
+    const isRepeatable = preset.values.key.endsWith('.');
+    if (!isRepeatable) {
+      const existing = items.find((record) => sameSlot(record, preset.values));
+      if (existing) {
+        onSelectExisting(existing);
+        return;
+      }
+    }
+    let order = preset.values.order || 0;
+    if (isRepeatable) {
+      while (order < 10000 && items.some((record) => sameSlot(record, { ...preset.values, order }))) order += 1;
+    }
     setForm((current) => ({
       ...current,
       ...preset.values,
-      key: preset.values.key.endsWith('.') ? `${preset.values.key}${Date.now()}` : preset.values.key
+      order,
+      key: isRepeatable ? `${preset.values.key}${Date.now()}` : preset.values.key
     }));
+    setStatus('');
   }
 
-  async function upload(event) {
+  function upload(event) {
     const file = event.target.files?.[0];
     if (!file) return;
-    setStatus('Preparing and compressing image...');
-    try {
-      const url = await onUpload(file);
-      update('imageUrl', url);
-      setStatus('Image uploaded. Click Save Update to publish it on the website.');
-    } catch (error) {
-      setStatus(error.message);
-    }
+    setPendingImage({ file, previewUrl: URL.createObjectURL(file) });
+    setStatus('Image selected. It will upload when you save.');
   }
 
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault();
-    onSave({ ...form, order: Number(form.order), isActive: Boolean(form.isActive) });
+    if (saving) return;
+    if (!item._id && !activePreset) {
+      setStatus('Choose a website area first.');
+      return;
+    }
+    if (occupiedItem) {
+      setStatus('This position already has an item. Change the order or edit the existing item.');
+      return;
+    }
+    setSaving(true);
+    try {
+      let imageUrl = form.imageUrl;
+      if (pendingImage) {
+        setStatus('Uploading image...');
+        imageUrl = await onUpload(pendingImage.file);
+        setForm((current) => ({ ...current, imageUrl }));
+        setPendingImage(null);
+      }
+      setStatus('Saving website item...');
+      await onSave({ ...form, imageUrl, order: Number(form.order), isActive: Boolean(form.isActive) });
+    } catch (error) {
+      setStatus(error.message || 'Could not save the website item.');
+      setSaving(false);
+    }
   }
 
   function renderContentField(field) {
@@ -4384,7 +4600,7 @@ function ContentEditor({ item, onClose, onSave, onUpload }) {
       );
     }
     if (field === 'imageUpload') {
-      return <label key={field}>{label}<input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" onChange={upload} /></label>;
+      return <label key={field}>{label}<input type="file" accept="image/png,image/jpeg,image/webp" onChange={upload} disabled={saving} /></label>;
     }
     if (field === 'order') {
       return <label key={field}>{label}{requiredText}<input type="number" min="0" value={form.order} onChange={(event) => update('order', event.target.value)} required={required} /></label>;
@@ -4396,7 +4612,7 @@ function ContentEditor({ item, onClose, onSave, onUpload }) {
       <label key={field}>
         {label}{requiredText}
         <input
-          required={required}
+          required={required && !(field === 'imageUrl' && pendingImage)}
           value={form[field] || ''}
           onChange={(event) => update(field, field === 'key' ? event.target.value.toLowerCase() : event.target.value)}
           placeholder={field === 'imageUrl' ? 'Upload an image or paste a URL' : ''}
@@ -4409,7 +4625,7 @@ function ContentEditor({ item, onClose, onSave, onUpload }) {
     <div className="editorOverlay" role="dialog" aria-modal="true">
       <form className="leadEditor contentEditor" onSubmit={submit}>
         <div className="editorHeader">
-          <h2>{item._id ? 'Update Website Item' : 'Add / Replace Website Item'}</h2>
+          <h2>{item._id ? 'Update Website Item' : 'Add Website Item'}</h2>
           <button type="button" onClick={onClose} aria-label="Close editor"><X size={18} strokeWidth={2.4} /></button>
         </div>
         {!item._id && (
@@ -4417,7 +4633,7 @@ function ContentEditor({ item, onClose, onSave, onUpload }) {
             Where should this appear?
             <select value={selectedPreset} onChange={(event) => applyPreset(event.target.value)}>
               <option value="">Choose website area</option>
-              {contentPresets.map((preset) => (
+              {availableContentPresets.map((preset) => (
                 <option key={preset.name} value={preset.name}>{preset.name}</option>
               ))}
             </select>
@@ -4429,17 +4645,25 @@ function ContentEditor({ item, onClose, onSave, onUpload }) {
             <strong>{activePreset.name}</strong>
             <p>{fieldSchema.intro}</p>
             <small>Website area: {form.section} · Placement: {form.placement} · Key: {form.key}</small>
+            {!availableContentPresets.includes(activePreset) && <p role="status">This website area is currently hidden from public pages. Changes here will not appear until it is enabled.</p>}
+          </div>
+        )}
+        {occupiedItem && (
+          <div className="contentEditorGuide" role="alert">
+            <strong>Position already in use: {occupiedItem.label}</strong>
+            <p>Choose another order to add a card, or open the existing item to update it.</p>
+            <button type="button" className="outlineButton" onClick={() => onSelectExisting(occupiedItem)}>Edit existing item</button>
           </div>
         )}
         <div className="editorGrid dynamicContentGrid">
           {visibleFields.map(renderContentField)}
         </div>
-        {form.imageUrl && <img className="contentPreview" src={form.imageUrl} alt={form.alt || form.label} />}
+        {(pendingImage || form.imageUrl) && <img className="contentPreview" src={pendingImage?.previewUrl || form.imageUrl} alt={form.alt || form.label} />}
         <div className="editorActions">
           <button type="button" className="outlineButton" onClick={onClose}>Cancel</button>
-          <button type="submit" className="primaryButton">Save Update</button>
+          <button type="submit" className="primaryButton" disabled={saving || Boolean(occupiedItem)}>{saving ? 'Saving...' : item._id ? 'Save Update' : 'Create Item'}</button>
         </div>
-        {status && <p className="formStatus">{status}</p>}
+        {status && <p className="formStatus" role="status">{status}</p>}
       </form>
     </div>,
     document.body
@@ -4452,8 +4676,7 @@ function Metrics({ metrics }) {
     ['Direct', metrics.submittedAppointments],
     ['Collab', metrics.collaborationInquiries],
     ['Incomplete', metrics.incompleteLeads],
-    ['Paid', metrics.paidClients],
-    ['Payment Fails', metrics.failedPayments],
+    ['Confirmed', metrics.confirmedClients],
     ['Issues', metrics.activeIssues]
   ];
   return (
@@ -4466,16 +4689,6 @@ function Metrics({ metrics }) {
       ))}
     </div>
   );
-}
-
-function paymentBadge(item) {
-  if (item.paymentStatus === 'paid') return { className: 'statusBadge paid', label: 'Paid' };
-  if (item.paymentStatus === 'failed') return { className: 'statusBadge failed', label: 'Failed' };
-  if (item.paymentStatus === 'created') return { className: 'statusBadge pending', label: 'Payment Started' };
-  if (item.status === 'submitted' || item.status === 'survey_callback') {
-    return { className: 'statusBadge pending', label: 'Details Received, Payment Pending' };
-  }
-  return { className: 'statusBadge neutral', label: item.paymentStatus || 'Not Started' };
 }
 
 function LeadTable({ items, onEdit, onConfirm, onArchive }) {
@@ -4493,7 +4706,6 @@ function LeadTable({ items, onEdit, onConfirm, onArchive }) {
             <th>Reason</th>
             <th>Message / Survey</th>
             <th>Status</th>
-            <th>Payment</th>
             <th>Lead State</th>
             <th>Remarks</th>
             <th>Created</th>
@@ -4502,7 +4714,7 @@ function LeadTable({ items, onEdit, onConfirm, onArchive }) {
         </thead>
         <tbody>
           {items.map((item) => (
-            <tr key={item._id} className={item.paymentStatus === 'paid' ? 'paidRow' : item.status === 'submitted' ? 'pendingPaymentRow' : ''}>
+            <tr key={item._id}>
               <td>{item.name}</td>
               <td>{item.phone || '-'}</td>
               <td>{item.alternatePhone || '-'}</td>
@@ -4523,9 +4735,6 @@ function LeadTable({ items, onEdit, onConfirm, onArchive }) {
                 )}
               </td>
               <td>{item.status}</td>
-              <td>
-                <span className={paymentBadge(item).className}>{paymentBadge(item).label}</span>
-              </td>
               <td>{item.lifecycleStatus || 'active'}</td>
               <td className="wideCell">
                 {item.manualStatusNote || item.archiveReason || item.internalRemarks || '-'}
@@ -4617,7 +4826,6 @@ function LeadEditor({ item, onClose, onSave }) {
     ageGroup: item.ageGroup || '',
     reason: item.reason || '',
     message: item.message || '',
-    paymentStatus: item.paymentStatus || 'not_started',
     lifecycleStatus: item.lifecycleStatus || 'active',
     manualStatusNote: item.manualStatusNote || '',
     archiveReason: item.archiveReason || '',
@@ -4678,16 +4886,6 @@ function LeadEditor({ item, onClose, onSave }) {
           <label>
             Reason
             <input value={form.reason} onChange={(event) => update('reason', event.target.value)} />
-          </label>
-          <label>
-            Payment Status
-            <select value={form.paymentStatus} onChange={(event) => update('paymentStatus', event.target.value)}>
-              <option value="not_started">Not Started</option>
-              <option value="created">Created</option>
-              <option value="paid">Paid</option>
-              <option value="failed">Failed</option>
-              <option value="not_configured">Not Configured</option>
-            </select>
           </label>
           <label>
             Lead State
@@ -4770,9 +4968,9 @@ function PaginatedAdminTable({ items, pageSize = 12, emptyMessage, children }) {
   );
 }
 
-function IssueTable({ items }) {
+function IssueTable({ items, onToggleResolution }) {
   return (
-    <PaginatedAdminTable items={items} pageSize={14} emptyMessage="No server or payment issues recorded.">
+    <PaginatedAdminTable items={items} pageSize={14} emptyMessage="No server issues recorded.">
       {(visibleItems) => (
         <table>
           <thead>
@@ -4782,6 +4980,8 @@ function IssueTable({ items }) {
               <th>Problem</th>
               <th>Path</th>
               <th>Time</th>
+              <th>State</th>
+              <th>Action</th>
             </tr>
           </thead>
           <tbody>
@@ -4792,6 +4992,8 @@ function IssueTable({ items }) {
                 <td>{item.title}</td>
                 <td>{item.path || '-'}</td>
                 <td>{new Date(item.createdAt).toLocaleString()}</td>
+                <td>{item.resolvedAt ? 'Resolved' : 'Open'}</td>
+                <td><button type="button" onClick={() => onToggleResolution(item)}>{item.resolvedAt ? 'Reopen' : 'Resolve'}</button></td>
               </tr>
             ))}
           </tbody>
@@ -4800,7 +5002,7 @@ function IssueTable({ items }) {
     </PaginatedAdminTable>
   );
 }
-function Operations({ metrics, payments, traffic }) {
+function Operations({ metrics, traffic }) {
   return (
     <div className="operationsGrid">
       <article>
@@ -4808,14 +5010,6 @@ function Operations({ metrics, payments, traffic }) {
         <p>Database: {metrics?.database?.status || 'unknown'}</p>
         <p>Traffic events in 24h: {metrics?.traffic24h || 0}</p>
         <p>Unique visitors in 24h: {metrics?.uniqueVisitors || 0}</p>
-      </article>
-      <article>
-        <h2>Latest Payments</h2>
-        {(payments || []).slice(0, 6).map((payment) => (
-          <p key={payment._id}>
-            {payment.status} · ₹{payment.amount / 100} · {new Date(payment.createdAt).toLocaleString()}
-          </p>
-        ))}
       </article>
       <article>
         <h2>Recent Traffic</h2>
@@ -4833,10 +5027,10 @@ function usePublicConfig(section = 'public') {
   const [config, setConfig] = useState({
     payment: { configured: false, amountInr: 499 },
     contact: {
-      ceoPhone: '+918976543210',
+      ceoPhone: '+918851550848',
       email: 'hello@neurocogno.com',
       emails: ['info@neurocogno.com', 'support@neurocogno.com'],
-      address: 'Bangalore, India'
+      address: 'Noida, India'
     }
   });
 
@@ -4911,7 +5105,7 @@ function SiteLayout({ config, theme, onToggleTheme, children, onSurveyLeadReady,
 }
 
 function AboutUsPage({ theme, onToggleTheme }) {
-  useSeo('home');
+  useSeo(window.location.pathname.startsWith('/about-us') ? 'about' : 'home');
   useSectionTracking('about-us');
   useHashScroll();
   const config = usePublicConfig('about-us');
@@ -4976,8 +5170,123 @@ function ServicesPage({ theme, onToggleTheme }) {
 
   return (
     <SiteLayout config={config} theme={theme} onToggleTheme={onToggleTheme}>
-      <Services />
       <ServicesDocumentation />
+    </SiteLayout>
+  );
+}
+
+function CareersPage({ theme, onToggleTheme }) {
+  useSeo('careers');
+  useSectionTracking('careers');
+  const config = usePublicConfig('careers');
+  const [jobs, setJobs] = useState([]);
+  const [loadError, setLoadError] = useState('');
+  const [selectedJob, setSelectedJob] = useState(null);
+  const [submitStatus, setSubmitStatus] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [cv, setCv] = useState(null);
+
+  function loadCareerJobs() {
+    setLoadError('');
+    api.get('/api/public/careers/jobs')
+      .then(({ items }) => setJobs(items))
+      .catch(() => setLoadError('Opportunities could not be loaded. Please try again shortly.'));
+  }
+
+  useEffect(() => {
+    loadCareerJobs();
+  }, []);
+
+  async function submitApplication(event) {
+    event.preventDefault();
+    if (!selectedJob || !cv) return;
+    const formElement = event.currentTarget;
+    if (cv.size > 4 * 1024 * 1024 || (cv.type && cv.type !== 'application/pdf')) {
+      setSubmitStatus('Please choose a PDF CV smaller than 4 MB.');
+      return;
+    }
+    setSubmitting(true);
+    setSubmitStatus('');
+    try {
+      const form = new FormData(formElement);
+      const cvBase64 = String(await blobToDataUrl(cv)).split(',')[1];
+      await api.post('/api/public/careers/applications', {
+        jobId: selectedJob._id,
+        name: form.get('name'),
+        email: form.get('email'),
+        phone: form.get('phone'),
+        qualification: form.get('qualification'),
+        introduction: form.get('introduction'),
+        cvFilename: cv.name,
+        cvBase64
+      });
+      formElement.reset();
+      setCv(null);
+      setSelectedJob(null);
+      setSubmitStatus('Thank you. Your application has reached the NeuroCogno team.');
+    } catch (error) {
+      setSubmitStatus(error.message);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <SiteLayout config={config} theme={theme} onToggleTheme={onToggleTheme}>
+      <section className="careersPage section" aria-labelledby="careers-title">
+        <div className="careersPageCopy">
+          <p className="eyebrow">Work with us</p>
+          <h1 id="careers-title">Careers at NeuroCogno</h1>
+          <p>We believe thoughtful mental healthcare starts with people who listen, learn, and care. If you are interested in working with NeuroCogno, we would like to hear about your experience and the kind of work you hope to do.</p>
+          <p>Explore current internship and career opportunities below. Apply with your details and a PDF CV, and our team will review your application.</p>
+          <a className="primaryButton" href="#career-openings">View opportunities</a>
+        </div>
+        <div className="careersPortraitFrame">
+          <div className="careersPortraitMedia">
+            <img className="careersPageImage" src="/images/team/neurocogno-founder-portrait.png" alt="NeuroCogno founder" loading="eager" />
+          </div>
+        </div>
+      </section>
+      <section className="careerOpenings section" id="career-openings" aria-labelledby="career-openings-title">
+        <p className="eyebrow">Join the team</p>
+        <h2 id="career-openings-title">Internships &amp; openings</h2>
+        <p>Choose an opportunity to see its details and apply.</p>
+        {loadError && <div className="careerLoadError" role="alert"><p className="careerStatus">{loadError}</p><button type="button" className="outlineButton" onClick={loadCareerJobs}>Try again</button></div>}
+        {!loadError && jobs.length === 0 && <p>There are no open positions right now. Please check back soon.</p>}
+        <div className="careerJobList">
+          {jobs.map((job) => (
+            <article className="careerJob" key={job._id}>
+              <div>
+                <span className="careerJobType">{job.type}</span>
+                <h3>{job.title}</h3>
+                {job.location && <p><strong>Location:</strong> {job.location}</p>}
+                {job.stipend && <p><strong>Stipend:</strong> {job.stipend}</p>}
+                <p>{job.description}</p>
+                {job.requirements && <p><strong>What we are looking for:</strong> {job.requirements}</p>}
+              </div>
+              <button className="primaryButton" type="button" onClick={() => { setSelectedJob(job); setSubmitStatus(''); window.setTimeout(() => document.getElementById('career-application')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0); }}>Apply here</button>
+            </article>
+          ))}
+        </div>
+        {selectedJob && (
+          <form className="careerApplication" id="career-application" onSubmit={submitApplication}>
+            <div className="careerApplicationTitle">
+              <div><p className="eyebrow">Application</p><h3>Apply for {selectedJob.title}</h3></div>
+              <button type="button" className="outlineButton" onClick={() => setSelectedJob(null)} aria-label="Close application form"><X size={18} /></button>
+            </div>
+            <div className="careerFormGrid">
+              <label>Full name<input name="name" autoComplete="name" required minLength="2" maxLength="120" /></label>
+              <label>Email<input name="email" type="email" autoComplete="email" required maxLength="254" /></label>
+              <label>Phone number<input name="phone" type="tel" autoComplete="tel" required minLength="7" maxLength="30" /></label>
+              <label>Qualification / current course<input name="qualification" required minLength="2" maxLength="240" /></label>
+              <label className="careerWide">Short introduction<textarea name="introduction" required minLength="10" maxLength="2000" rows="4" placeholder="Tell us about your interest and experience" /></label>
+              <label className="careerWide">Upload your CV (PDF, up to 4 MB)<input type="file" accept=".pdf,application/pdf" required onChange={(event) => setCv(event.target.files?.[0] || null)} /></label>
+            </div>
+            <button className="primaryButton" type="submit" disabled={submitting || !cv}>{submitting ? 'Sending application…' : 'Submit application'}</button>
+          </form>
+        )}
+        {submitStatus && <p className="careerStatus" role="status">{submitStatus}</p>}
+      </section>
     </SiteLayout>
   );
 }
@@ -4998,6 +5307,7 @@ function App() {
   if (path.startsWith('/workshops-events')) return <WorkshopsPage theme={theme} onToggleTheme={toggleTheme} />;
   if (path.startsWith('/founders') || path.startsWith('/collaborations')) return <AboutUsPage theme={theme} onToggleTheme={toggleTheme} />;
   if (path.startsWith('/services')) return <ServicesPage theme={theme} onToggleTheme={toggleTheme} />;
+  if (path.startsWith('/careers')) return <CareersPage theme={theme} onToggleTheme={toggleTheme} />;
   return <AboutUsPage theme={theme} onToggleTheme={toggleTheme} />;
 }
 

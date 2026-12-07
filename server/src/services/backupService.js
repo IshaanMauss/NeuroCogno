@@ -7,6 +7,8 @@ import { User } from '../models/User.js';
 import { UserProfile } from '../models/UserProfile.js';
 import { VisitorEvent } from '../models/VisitorEvent.js';
 import { WebhookEvent } from '../models/WebhookEvent.js';
+import { JobPosting } from '../models/JobPosting.js';
+import { CareerApplication } from '../models/CareerApplication.js';
 
 // Collections included in a full backup. `User` is included WITHOUT its
 // passwordHash field — a backup file is something admins may download,
@@ -20,7 +22,10 @@ const COLLECTIONS = [
   { name: 'users', model: User, projection: '-passwordHash' },
   { name: 'userprofiles', model: UserProfile },
   { name: 'visitorevents', model: VisitorEvent },
-  { name: 'webhookevents', model: WebhookEvent }
+  { name: 'webhookevents', model: WebhookEvent },
+  { name: 'jobpostings', model: JobPosting },
+  // CV binaries need their own protected backup/retention flow.
+  { name: 'careerapplications', model: CareerApplication, projection: '-cvData' }
 ];
 
 /**

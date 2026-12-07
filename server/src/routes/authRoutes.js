@@ -19,7 +19,8 @@ import {
   checkLoginAttempts,
   recordFailedLogin,
   recordSuccessfulLogin,
-  generateCsrfToken
+  generateCsrfToken,
+  csrfProtection
 } from '../middleware/security.js';
 import { logAudit } from '../services/auditLog.js';
 import { authLimiter } from '../middleware/rateLimiter.js';
@@ -194,7 +195,7 @@ authRoutes.post(
 /**
  * Logout endpoint
  */
-authRoutes.post('/logout', requireAuth, asyncHandler(async (req, res) => {
+authRoutes.post('/logout', requireAuth, csrfProtection(), asyncHandler(async (req, res) => {
   // Revoke all user tokens
   const revokedCount = revokeAllUserTokens(req.user._id);
 
@@ -228,14 +229,15 @@ authRoutes.get('/me', requireAuth, (req, res) => {
       role: req.user.role,
       lastLoginAt: req.user.lastLoginAt
     },
-    activeSessionCount: getUserActiveTokenCount(req.user._id)
+    activeSessionCount: getUserActiveTokenCount(req.user._id),
+    csrfToken: req.signedCookies?.csrf_token || generateCsrfToken(res)
   });
 });
 
 /**
  * Revoke all sessions (logout from all devices)
  */
-authRoutes.post('/revoke-all', requireAuth, asyncHandler(async (req, res) => {
+authRoutes.post('/revoke-all', requireAuth, csrfProtection(), asyncHandler(async (req, res) => {
   const revokedCount = revokeAllUserTokens(req.user._id);
 
   clearAuthCookies(res);

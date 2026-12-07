@@ -105,15 +105,12 @@ export function csrfProtection() {
       return next();
     }
 
-    // Skip CSRF for webhook endpoints (they use signature verification)
-    if (req.path.includes('/webhook')) {
-      return next();
-    }
-
-    const token = req.get('X-CSRF-Token') || req.body._csrf;
+    const token = req.get('X-CSRF-Token') || req.body?._csrf;
     const sessionToken = req.signedCookies?.csrf_token;
 
-    if (!token || !sessionToken || token !== sessionToken) {
+    const supplied = Buffer.from(String(token || ''));
+    const expected = Buffer.from(String(sessionToken || ''));
+    if (!supplied.length || supplied.length !== expected.length || !crypto.timingSafeEqual(supplied, expected)) {
       logger.warn({ path: req.path, ip: req.ip }, 'CSRF token validation failed');
       return res.status(403).json({ message: 'Invalid CSRF token' });
     }
@@ -407,5 +404,5 @@ export function validatePasswordStrength(password) {
 }
 
 // Cleanup intervals
-setInterval(cleanupOldAttempts, 60 * 60 * 1000); // Every hour
-setInterval(cleanupIdempotencyStore, 60 * 60 * 1000); // Every hour
+setInterval(cleanupOldAttempts, 60 * 60 * 1000).unref(); // Every hour
+setInterval(cleanupIdempotencyStore, 60 * 60 * 1000).unref(); // Every hour

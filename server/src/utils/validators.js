@@ -97,6 +97,43 @@ export const leadActionSchema = z.object({
   archiveReason: z.string().trim().max(300).optional()
 });
 
+export const leadBulkActionSchema = z.object({
+  action: z.enum(['archive', 'confirm', 'assign_tag', 'change_priority']),
+  leadIds: z.array(z.string().regex(/^[a-f\d]{24}$/i)).min(1).max(100),
+  data: z.object({
+    reason: z.string().trim().max(300).optional(),
+    tag: z.string().trim().min(1).max(60).optional(),
+    priority: z.enum(['low', 'medium', 'high', 'urgent']).optional()
+  }).optional()
+}).superRefine(({ action, data }, context) => {
+  if (action === 'assign_tag' && !data?.tag) context.addIssue({ code: z.ZodIssueCode.custom, path: ['data', 'tag'], message: 'Tag is required' });
+  if (action === 'change_priority' && !data?.priority) context.addIssue({ code: z.ZodIssueCode.custom, path: ['data', 'priority'], message: 'Priority is required' });
+});
+
+const validDateInput = z.string().max(40).refine((value) => !Number.isNaN(Date.parse(value)), 'Invalid date');
+
+export const leadAdvancedSearchSchema = z.object({
+  query: z.string().trim().max(120).optional(),
+  source: z.enum(['survey_popup', 'appointment_form', 'collaboration_inquiry']).optional(),
+  status: z.enum(['draft', 'submitted', 'survey_callback', 'paid', 'cancelled']).optional(),
+  lifecycleStatus: z.enum(['active', 'confirmed', 'archived']).optional(),
+  paymentStatus: z.enum(['not_started', 'created', 'paid', 'failed', 'not_configured']).optional(),
+  dateFrom: validDateInput.optional(),
+  dateTo: validDateInput.optional(),
+  priority: z.enum(['low', 'medium', 'high', 'urgent']).optional(),
+  tags: z.array(z.string().trim().min(1).max(60)).max(10).optional(),
+  page: z.coerce.number().int().min(1).max(10000).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(50)
+}).superRefine(({ dateFrom, dateTo }, context) => {
+  if (dateFrom && dateTo && new Date(dateFrom) > new Date(dateTo)) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ['dateTo'], message: 'End date must follow start date' });
+  }
+});
+
+export const issueResolutionSchema = z.object({ resolved: z.boolean() });
+
+const publicWebUrl = (value) => !value || /^\/(?!\/)/.test(value) || /^https?:\/\//i.test(value);
+
 export const siteContentSchema = z.object({
   key: z.string().trim().min(2).max(120).regex(/^[a-z0-9._-]+$/),
   section: z.enum(['homepage', 'insights', 'workshops', 'collaborations', 'services', 'contact', 'global']),
@@ -108,8 +145,8 @@ export const siteContentSchema = z.object({
   subtitle: z.string().trim().max(300).optional().or(z.literal('')),
   body: z.string().trim().max(2000).optional().or(z.literal('')),
   value: z.string().trim().max(1200).optional().or(z.literal('')),
-  url: z.string().trim().max(1200).optional().or(z.literal('')),
-  imageUrl: z.string().trim().max(1200).optional().or(z.literal('')),
+  url: z.string().trim().max(1200).refine(publicWebUrl, 'Use an HTTP(S) link or a site-relative path').optional(),
+  imageUrl: z.string().trim().max(1200).refine(publicWebUrl, 'Use an HTTP(S) image URL or a site-relative path').optional(),
   alt: z.string().trim().max(180).optional().or(z.literal('')),
   order: z.coerce.number().min(0).max(10000).optional(),
   isActive: z.boolean().optional(),

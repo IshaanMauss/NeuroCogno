@@ -14,18 +14,21 @@ import { VisitorEvent } from '../models/VisitorEvent.js';
 import { SiteContent } from '../models/SiteContent.js';
 import { getDashboardMetrics } from '../services/metrics.js';
 import { validate } from '../middleware/validate.js';
-import { adminLeadUpdateSchema, leadActionSchema, siteContentSchema, siteContentUpdateSchema, siteMediaUploadSchema } from '../utils/validators.js';
+import { adminLeadUpdateSchema, leadActionSchema, leadBulkActionSchema, leadAdvancedSearchSchema, issueResolutionSchema, siteContentSchema, siteContentUpdateSchema, siteMediaUploadSchema } from '../utils/validators.js';
 import { emitAdminUpdate, emitPublicUpdate } from '../services/realtime.js';
 import { adminLimiter } from '../middleware/rateLimiter.js';
 import { auditMiddleware, getResourceAuditTrail } from '../services/auditLog.js';
 import { collectBackupData, buildBackupWorkbook } from '../services/backupService.js';
 import { cloudinaryConfigured } from '../config/env.js';
 import { uploadImageBuffer, deleteImageByPublicId, publicIdFromUrl } from '../services/cloudinaryStorage.js';
+import { adminCareerRoutes } from './careerRoutes.js';
+import { csrfProtection } from '../middleware/security.js';
 
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const uploadRoot = path.resolve(__dirname, '../uploads/site-content');
+const singletonContentKeys = new Set(['homepage.hero.image', 'homepage.hero.subtitle', 'global.whatsapp.help', 'insights.video.featured']);
 
 const ALLOWED_IMAGE_TYPES = new Map([
   ['image/png', 'png'],
@@ -87,19 +90,6 @@ function cmsSlotKey(payload) {
   return [section, type, placement, Number.isFinite(order) ? order : 0].join(':');
 }
 
-function cmsSlotFilter(payload) {
-  const section = String(payload.section || '').trim();
-  const type = String(payload.type || '').trim();
-  const placement = String(payload.placement || '').trim();
-  const order = Number(payload.order || 0);
-
-  if (section && type && placement && Number.isFinite(order)) {
-    return { slotKey: cmsSlotKey(payload) };
-  }
-
-  return { key: payload.key };
-}
-
 function normalizeCmsPayload(payload, userId) {
   const order = Number(payload.order || 0);
   const normalized = { ...payload, order, updatedBy: userId };
@@ -114,20 +104,42 @@ function normalizeCmsPayload(payload, userId) {
 
   return normalized;
 }
+
+async function cleanupUnreferencedImage(imageUrl) {
+  const publicId = publicIdFromUrl(imageUrl);
+  if (!publicId?.startsWith('neurocogno/site-content/') || await SiteContent.exists({ imageUrl })) return;
+  await deleteImageByPublicId(publicId);
+}
 export const adminRoutes = express.Router();
 
 // Apply rate limiting and authentication to all admin routes
 adminRoutes.use(adminLimiter);
-adminRoutes.use(requireAuth, requireRole('ceo', 'coo', 'developer'));
+adminRoutes.use(requireAuth, requireRole('ceo', 'coo', 'developer', 'client'));
+adminRoutes.use(csrfProtection());
+
+// 'client' is a restricted reviewer role: it may only manage website content
+// (CMS) through /site-content and /site-media. Every other admin surface
+// (leads/PII, careers applications + CVs, backups, issues, metrics) stays
+// off-limits regardless of route order below.
+adminRoutes.use((req, res, next) => {
+  if (req.user.role === 'client' && !/^\/site-(content|media)(\/|$)/.test(req.path)) {
+    return res.status(403).json({ message: 'This account can only manage website content.' });
+  }
+  next();
+});
+
+adminRoutes.use('/careers', adminCareerRoutes);
 
 function pagination(req) {
-  const limit = Math.min(Number(req.query.limit || 50), 100);
-  const page = Math.max(Number(req.query.page || 1), 1);
-  return { limit, skip: (page - 1) * limit };
+  const parsedLimit = Number.parseInt(req.query.limit, 10);
+  const parsedPage = Number.parseInt(req.query.page, 10);
+  const limit = Number.isFinite(parsedLimit) ? Math.min(Math.max(parsedLimit, 1), 100) : 50;
+  const page = Number.isFinite(parsedPage) ? Math.min(Math.max(parsedPage, 1), 10000) : 1;
+  return { limit, page, skip: (page - 1) * limit };
 }
 
 function leadSearchFilter(req) {
-  const q = String(req.query.q || '').trim();
+  const q = String(req.query.q || '').trim().slice(0, 120);
   if (!q) return {};
 
   const safe = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -158,6 +170,12 @@ function combineLeadFilters(...filters) {
   return { $and: clean };
 }
 
+async function sendLeadPage(req, res, filter, sort) {
+  const { limit, page, skip } = pagination(req);
+  const rows = await Lead.find(filter).sort(sort).skip(skip).limit(limit + 1).lean();
+  res.json({ items: rows.slice(0, limit), page, hasMore: rows.length > limit });
+}
+
 adminRoutes.get(
   '/metrics',
   asyncHandler(async (req, res) => {
@@ -168,102 +186,54 @@ adminRoutes.get(
 adminRoutes.get(
   '/survey-callbacks',
   asyncHandler(async (req, res) => {
-    const { limit, skip } = pagination(req);
-    const items = await Lead.find(
-      combineLeadFilters(activeLeadFilter({ source: 'survey_popup', status: 'survey_callback' }), leadSearchFilter(req))
-    )
-      .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(limit);
-
-    res.json({ items });
+    await sendLeadPage(req, res, combineLeadFilters(activeLeadFilter({ source: 'survey_popup', status: 'survey_callback' }), leadSearchFilter(req)), { createdAt: -1 });
   })
 );
 
 adminRoutes.get(
   '/submitted-appointments',
   asyncHandler(async (req, res) => {
-    const { limit, skip } = pagination(req);
-    const items = await Lead.find(
-      combineLeadFilters(
+    await sendLeadPage(req, res, combineLeadFilters(
         activeLeadFilter({ source: 'appointment_form', status: { $in: ['submitted', 'paid'] } }),
         leadSearchFilter(req)
-      )
-    )
-      .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(limit)
-      .populate('paymentId');
-
-    res.json({ items });
+      ), { createdAt: -1 });
   })
 );
 
 adminRoutes.get(
   '/collaboration-inquiries',
   asyncHandler(async (req, res) => {
-    const { limit, skip } = pagination(req);
-    const items = await Lead.find(
-      combineLeadFilters(
+    await sendLeadPage(req, res, combineLeadFilters(
         activeLeadFilter({ source: 'collaboration_inquiry', status: { $in: ['submitted', 'paid'] } }),
         leadSearchFilter(req)
-      )
-    )
-      .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(limit);
-
-    res.json({ items });
+      ), { createdAt: -1 });
   })
 );
 
 adminRoutes.get(
   '/incomplete-leads',
   asyncHandler(async (req, res) => {
-    const { limit, skip } = pagination(req);
-    const items = await Lead.find(
-      combineLeadFilters(
+    await sendLeadPage(req, res, combineLeadFilters(
         activeLeadFilter({
         status: 'draft',
         $or: [{ phone: { $ne: '' } }, { email: { $ne: '' } }]
         }),
         leadSearchFilter(req)
-      )
-    )
-      .sort({ lastDraftAt: -1, updatedAt: -1 })
-      .skip(skip)
-      .limit(limit);
-
-    res.json({ items });
+      ), { lastDraftAt: -1, updatedAt: -1 });
   })
 );
 
 adminRoutes.get(
   '/confirmed-leads',
   asyncHandler(async (req, res) => {
-    const { limit, skip } = pagination(req);
-    const items = await Lead.find(
-      combineLeadFilters({ $or: [{ lifecycleStatus: 'confirmed' }, { paymentStatus: 'paid' }] }, leadSearchFilter(req))
-    )
-      .sort({ confirmedAt: -1, paidAt: -1, updatedAt: -1 })
-      .skip(skip)
-      .limit(limit)
-      .populate('paymentId');
-
-    res.json({ items });
+    await sendLeadPage(req, res, combineLeadFilters({ $or: [{ lifecycleStatus: 'confirmed' }, { paymentStatus: 'paid' }] }, leadSearchFilter(req)), { confirmedAt: -1, paidAt: -1, updatedAt: -1 });
   })
 );
 
 adminRoutes.get(
   '/archived-leads',
   asyncHandler(async (req, res) => {
-    const { limit, skip } = pagination(req);
-    const items = await Lead.find(combineLeadFilters({ lifecycleStatus: 'archived' }, leadSearchFilter(req)))
-      .sort({ archivedAt: -1, updatedAt: -1 })
-      .skip(skip)
-      .limit(limit);
-
-    res.json({ items });
+    await sendLeadPage(req, res, combineLeadFilters({ lifecycleStatus: 'archived' }, leadSearchFilter(req)), { archivedAt: -1, updatedAt: -1 });
   })
 );
 
@@ -285,34 +255,25 @@ adminRoutes.post(
   validate(siteContentSchema),
   asyncHandler(async (req, res) => {
     const payload = normalizeCmsPayload(req.body, req.user._id);
-    const scopedFilter = cmsSlotFilter(payload);
-    const existing = await SiteContent.findOne(scopedFilter);
-    const item = await SiteContent.findOneAndUpdate(
-      scopedFilter,
-      {
-        $set: payload,
-        $setOnInsert: { createdBy: req.user._id }
-      },
-      { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true }
-    );
-
-    // When this save replaces a Cloudinary-hosted image in the same slot with a
-    // different one, clean up the old asset so replaced CMS photos don't pile
-    // up in the Cloudinary account forever. Best-effort: never blocks the
-    // response, since the CMS save above already succeeded.
-    if (existing && existing.imageUrl && existing.imageUrl !== item.imageUrl) {
-      const oldPublicId = existing.metadata?.cloudinaryPublicId || publicIdFromUrl(existing.imageUrl);
-      if (oldPublicId) {
-        deleteImageByPublicId(oldPublicId).catch(() => {});
-      }
+    if (singletonContentKeys.has(payload.key) && await SiteContent.exists({ key: payload.key })) {
+      return res.status(409).json({ message: 'This website setting already exists. Edit its current item instead.' });
+    }
+    const occupied = await SiteContent.exists({ slotKey: payload.slotKey });
+    if (occupied) return res.status(409).json({ message: 'This website position already has an item. Edit that item or choose another order.' });
+    let item;
+    try {
+      item = await SiteContent.create({ ...payload, createdBy: req.user._id });
+    } catch (error) {
+      if (error.code === 11000) return res.status(409).json({ message: 'This website position is already in use. Refresh the library and edit the existing item.' });
+      throw error;
     }
 
-    emitAdminUpdate('site-content:updated', { contentId: item._id, action: existing ? 'update-slot' : 'create' });
+    emitAdminUpdate('site-content:updated', { contentId: item._id, action: 'create' });
     // Also broadcast to the public site — its live-update listener is a plain
     // socket.on('site-content:updated', ...) with no auth, so it needs an
     // actual broadcast, not the admins-only room emitAdminUpdate uses.
     emitPublicUpdate('site-content:updated', { contentId: item._id });
-    res.status(existing ? 200 : 201).json({ item: serializeSiteContent(item), mode: existing ? 'updated' : 'created' });
+    res.status(201).json({ item: serializeSiteContent(item), mode: 'created' });
   })
 );
 adminRoutes.patch(
@@ -321,12 +282,23 @@ adminRoutes.patch(
   validate(siteContentUpdateSchema),
   asyncHandler(async (req, res) => {
     if (!validObjectId(req.params.id)) return res.status(400).json({ message: 'Invalid content item id' });
-    const item = await SiteContent.findByIdAndUpdate(
-      req.params.id,
-      { $set: { ...req.body, updatedBy: req.user._id } },
-      { new: true, runValidators: true }
-    );
+    const item = await SiteContent.findById(req.params.id);
     if (!item) return res.status(404).json({ message: 'Content item not found' });
+    const oldImageUrl = item.imageUrl;
+    item.set(req.body);
+    item.updatedBy = req.user._id;
+    // Document validation recomputes slotKey when placement/order/type changes.
+    // Query updates skip that hook and leave the content in the wrong slot.
+    await item.validate();
+    const occupied = await SiteContent.exists({ slotKey: item.slotKey, _id: { $ne: item._id } });
+    if (occupied) return res.status(409).json({ message: 'Another website item already uses this position. Choose another order or edit that item.' });
+    try {
+      await item.save();
+    } catch (error) {
+      if (error.code === 11000) return res.status(409).json({ message: 'Another website item already uses this position. Refresh the library and choose another order.' });
+      throw error;
+    }
+    if (oldImageUrl && oldImageUrl !== item.imageUrl) cleanupUnreferencedImage(oldImageUrl).catch(() => {});
     emitAdminUpdate('site-content:updated', { contentId: item._id, action: 'update' });
     emitPublicUpdate('site-content:updated', { contentId: item._id });
     res.json({ item: serializeSiteContent(item) });
@@ -341,12 +313,7 @@ adminRoutes.delete(
     const item = await SiteContent.findByIdAndDelete(req.params.id);
     if (!item) return res.status(404).json({ message: 'Content item not found' });
 
-    if (item.imageUrl) {
-      const publicId = item.metadata?.cloudinaryPublicId || publicIdFromUrl(item.imageUrl);
-      if (publicId) {
-        deleteImageByPublicId(publicId).catch(() => {});
-      }
-    }
+    if (item.imageUrl) cleanupUnreferencedImage(item.imageUrl).catch(() => {});
 
     emitAdminUpdate('site-content:updated', { contentId: item._id, action: 'delete' });
     emitPublicUpdate('site-content:updated', { contentId: item._id, action: 'delete' });
@@ -517,6 +484,22 @@ adminRoutes.get(
   })
 );
 
+adminRoutes.patch(
+  '/issues/:id',
+  auditMiddleware({ action: 'update', resource: 'system-issue' }),
+  validate(issueResolutionSchema),
+  asyncHandler(async (req, res) => {
+    if (!validObjectId(req.params.id)) return res.status(400).json({ message: 'Invalid issue id' });
+    const update = req.body.resolved
+      ? { $set: { resolvedAt: new Date() } }
+      : { $unset: { resolvedAt: 1 } };
+    const item = await SystemIssue.findByIdAndUpdate(req.params.id, update, { new: true, runValidators: true });
+    if (!item) return res.status(404).json({ message: 'Issue not found' });
+    emitAdminUpdate('system:issue', { issueId: item._id, action: req.body.resolved ? 'resolved' : 'reopened' });
+    res.json({ item });
+  })
+);
+
 // New endpoint: Get audit trail for a specific lead
 adminRoutes.get(
   '/leads/:id/audit',
@@ -536,46 +519,40 @@ adminRoutes.get(
 adminRoutes.post(
   '/leads/bulk-action',
   auditMiddleware({ action: 'bulk_update', resource: 'lead' }),
+  validate(leadBulkActionSchema),
   asyncHandler(async (req, res) => {
     const { action, leadIds, data } = req.body;
-
-    if (!action || !leadIds || !Array.isArray(leadIds) || leadIds.length === 0) {
-      return res.status(400).json({ message: 'Action and leadIds are required' });
-    }
-
-    let updateData = {
+    const setData = {
       lastEditedBy: req.user._id,
       lastEditedAt: new Date()
     };
+    const updateData = { $set: setData };
 
     switch (action) {
       case 'archive':
-        updateData.lifecycleStatus = 'archived';
-        updateData.archivedAt = new Date();
-        updateData.archiveReason = data?.reason || 'Bulk archived by admin';
+        setData.lifecycleStatus = 'archived';
+        setData.archivedAt = new Date();
+        setData.archiveReason = data?.reason || 'Bulk archived by admin';
         break;
 
       case 'confirm':
-        updateData.lifecycleStatus = 'confirmed';
-        updateData.confirmedAt = new Date();
+        setData.lifecycleStatus = 'confirmed';
+        setData.confirmedAt = new Date();
         break;
 
       case 'assign_tag':
-        // Add custom tags functionality
         updateData.$addToSet = { tags: data?.tag };
         break;
 
       case 'change_priority':
-        updateData.priority = data?.priority;
+        setData.priority = data?.priority;
         break;
-
-      default:
-        return res.status(400).json({ message: 'Invalid action' });
     }
 
     const result = await Lead.updateMany(
-      { _id: { $in: leadIds } },
-      updateData
+      { _id: { $in: [...new Set(leadIds)] } },
+      updateData,
+      { runValidators: true }
     );
 
     emitAdminUpdate('leads:bulk_updated', {
@@ -600,20 +577,38 @@ adminRoutes.get(
   asyncHandler(async (req, res) => {
     const { type, startDate, endDate } = req.query;
 
+    if (type && !['all', 'survey_popup', 'appointment_form', 'collaboration_inquiry'].includes(type)) {
+      return res.status(400).json({ message: 'Invalid lead source' });
+    }
+    const start = startDate ? new Date(startDate) : null;
+    const end = endDate ? new Date(endDate) : null;
+    if ((start && Number.isNaN(start.getTime())) || (end && Number.isNaN(end.getTime())) || (start && end && start > end)) {
+      return res.status(400).json({ message: 'Invalid date range' });
+    }
+
     const query = {};
     if (type && type !== 'all') {
       query.source = type;
     }
     if (startDate || endDate) {
       query.createdAt = {};
-      if (startDate) query.createdAt.$gte = new Date(startDate);
-      if (endDate) query.createdAt.$lte = new Date(endDate);
+      if (start) query.createdAt.$gte = start;
+      if (end) query.createdAt.$lte = end;
     }
 
     const leads = await Lead.find(query)
-      .populate('paymentId')
+      .select('_id name phone email source status lifecycleStatus paymentStatus createdAt confirmedAt paidAt')
       .sort({ createdAt: -1 })
+      .limit(5001)
       .lean();
+    if (leads.length > 5000) return res.status(413).json({ message: 'Export exceeds 5,000 leads. Narrow the date range and try again.' });
+
+    const csvCell = (value) => {
+      const raw = String(value ?? '');
+      // Spreadsheet apps evaluate cells beginning with these characters as formulas.
+      const safe = /^[\s]*[=+\-@]/.test(raw) ? `'${raw}` : raw;
+      return `"${safe.replace(/"/g, '""')}"`;
+    };
 
     // Convert to CSV
     const csvHeaders = [
@@ -632,7 +627,7 @@ adminRoutes.get(
 
     const csvRows = leads.map(lead => [
       lead._id,
-      `"${lead.name || ''}"`,
+      lead.name || '',
       lead.phone || '',
       lead.email || '',
       lead.source || '',
@@ -642,7 +637,7 @@ adminRoutes.get(
       lead.createdAt?.toISOString() || '',
       lead.confirmedAt?.toISOString() || '',
       lead.paidAt?.toISOString() || ''
-    ].join(','));
+    ].map(csvCell).join(','));
 
     const csv = [csvHeaders, ...csvRows].join('\n');
 
@@ -864,6 +859,7 @@ adminRoutes.get(
  */
 adminRoutes.post(
   '/leads/advanced-search',
+  validate(leadAdvancedSearchSchema),
   asyncHandler(async (req, res) => {
     const {
       query,
@@ -911,7 +907,6 @@ adminRoutes.post(
 
     const [leads, total] = await Promise.all([
       Lead.find(filter)
-        .populate('paymentId')
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit)
